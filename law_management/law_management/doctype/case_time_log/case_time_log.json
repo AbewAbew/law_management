@@ -8,10 +8,16 @@
         "date",
         "user",
         "activity_type",
-        "activity_type",
         "log_hours",
         "log_minutes",
-        "description"
+        "description",
+        "billing_section",
+        "billable_hours",
+        "billing_rate",
+        "billing_amount",
+        "is_billed",
+        "legal_bill",
+        "currency"
     ],
     "fields": [
         {
@@ -55,6 +61,56 @@
             "fieldtype": "Small Text",
             "in_list_view": 0,
             "label": "Description"
+        },
+        {
+            "fieldname": "billing_section",
+            "fieldtype": "Section Break",
+            "label": "Hourly Billing"
+        },
+        {
+            "fieldname": "billable_hours",
+            "fieldtype": "Float",
+            "in_list_view": 1,
+            "label": "Billable Hours",
+            "read_only": 1
+        },
+        {
+            "fieldname": "billing_rate",
+            "fieldtype": "Currency",
+            "in_list_view": 1,
+            "label": "Applied Rate",
+            "options": "currency",
+            "read_only": 1
+        },
+        {
+            "fieldname": "billing_amount",
+            "fieldtype": "Currency",
+            "label": "Billing Amount",
+            "options": "currency",
+            "read_only": 1
+        },
+        {
+            "default": "0",
+            "fieldname": "is_billed",
+            "fieldtype": "Check",
+            "in_list_view": 1,
+            "label": "Invoiced",
+            "read_only": 1
+        },
+        {
+            "fieldname": "legal_bill",
+            "fieldtype": "Link",
+            "label": "Legal Bill",
+            "options": "Legal Bill",
+            "read_only": 1
+        },
+        {
+            "default": "USD",
+            "fieldname": "currency",
+            "fieldtype": "Link",
+            "hidden": 1,
+            "label": "Currency",
+            "options": "Currency"
         }
     ],
     "istable": 1,

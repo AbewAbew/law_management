@@ -39,10 +39,10 @@
    "fieldtype": "Section Break"
   },
   {
-   "description": "Standard hourly rate in USD, exclusive of VAT. Used for retainer excess billing unless manually changed.",
+   "description": "Staff hourly rate in USD, exclusive of VAT. Used for hourly invoices and retainer excess billing.",
    "fieldname": "billing_rate",
    "fieldtype": "Currency",
-   "label": "Billing Rate (USD)",
+   "label": "Hourly Billing Rate (USD)",
    "options": "currency"
   },
   {

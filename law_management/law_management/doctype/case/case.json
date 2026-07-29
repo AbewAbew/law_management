@@ -359,10 +359,11 @@
             "label": "Hourly Billing Configuration"
         },
         {
+            "description": "Legacy case-wide rate retained for historical data. Hourly invoices now use each Case Team Member's hourly billing rate.",
             "fieldname": "non_retainer_hourly_rate",
             "fieldtype": "Currency",
-            "label": "Hourly Rate",
-            "mandatory_depends_on": "eval:doc.billing_type == 'Hourly'\r\n",
+            "hidden": 1,
+            "label": "Legacy Case-wide Hourly Rate",
             "options": "currency"
         },
         {

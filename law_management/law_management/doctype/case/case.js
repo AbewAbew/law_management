@@ -130,6 +130,9 @@ frappe.ui.form.on("Case", {
                 });
                 d.show();
 
+            } else if (frm.doc.billing_type === "Hourly") {
+                open_hourly_invoice_dialog(frm);
+
             } else if (is_fixed_fee_billing_type(frm) && frm.doc.payment_structure === "Milestones") {
                 // Milestone Invoice Logic
                 if (!frm.doc.milestones || frm.doc.milestones.length === 0) {
@@ -321,6 +324,58 @@ function set_standard_billing_rate(cdt, cdn) {
 
 function is_fixed_fee_billing_type(frm) {
     return ["Fixed Fee", "Flat Fee"].includes(frm.doc.billing_type);
+}
+
+function open_hourly_invoice_dialog(frm) {
+    const unbilled_logs = (frm.doc.time_logs || [])
+        .filter(log => log.date && !log.is_billed)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+    if (!unbilled_logs.length) {
+        frappe.msgprint(__("There are no uninvoiced time logs on this Case."));
+        return;
+    }
+
+    const dialog = new frappe.ui.Dialog({
+        title: __("Create Hourly Invoice"),
+        fields: [
+            {
+                fieldname: "from_date",
+                fieldtype: "Date",
+                label: __("Billing Period From"),
+                default: unbilled_logs[0].date,
+                reqd: 1
+            },
+            {
+                fieldname: "to_date",
+                fieldtype: "Date",
+                label: __("Billing Period To"),
+                default: unbilled_logs[unbilled_logs.length - 1].date,
+                reqd: 1
+            }
+        ],
+        primary_action_label: __("Create Invoice"),
+        primary_action(values) {
+            frappe.call({
+                method: "law_management.law_management.doctype.case.case.create_hourly_invoice",
+                args: {
+                    case_name: frm.doc.name,
+                    from_date: values.from_date,
+                    to_date: values.to_date
+                },
+                freeze: true,
+                freeze_message: __("Creating hourly invoice"),
+                callback(r) {
+                    if (!r.exc && r.message) {
+                        dialog.hide();
+                        frappe.set_route("Form", "Legal Bill", r.message);
+                    }
+                }
+            });
+        }
+    });
+
+    dialog.show();
 }
 
 function setup_team_member_grid_buttons(frm) {

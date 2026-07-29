@@ -7,7 +7,6 @@ from frappe.model.document import Document
 from frappe.model.naming import make_autoname
 from frappe.utils import add_days, flt, getdate, money_in_words, nowdate
 
-
 LEGAL_INVOICE_PREFIX = "TBeST/INV"
 LEGAL_INVOICE_DIGITS = 3
 LEGAL_INVOICE_MAX_PER_YEAR = 999
@@ -94,7 +93,13 @@ def _get_customer_invoice_details(customer, billing_address=None, attention_cont
 	customer_details = frappe.db.get_value(
 		"Customer",
 		customer,
-		["customer_name", "customer_primary_address", "primary_address", "customer_primary_contact", "email_id"],
+		[
+			"customer_name",
+			"customer_primary_address",
+			"primary_address",
+			"customer_primary_contact",
+			"email_id",
+		],
 		as_dict=True,
 	)
 	if not customer_details:
@@ -102,7 +107,9 @@ def _get_customer_invoice_details(customer, billing_address=None, attention_cont
 
 	billing_address = billing_address or customer_details.customer_primary_address
 	attention_contact = attention_contact or customer_details.customer_primary_contact
-	address_display = get_address_display(billing_address) if billing_address else customer_details.primary_address
+	address_display = (
+		get_address_display(billing_address) if billing_address else customer_details.primary_address
+	)
 
 	attention_to = ""
 	attention_email = customer_details.email_id or ""
@@ -193,6 +200,16 @@ class LegalBill(Document):
 			if finance_user:
 				self.finance_contact = finance_user
 
+	def on_trash(self):
+		frappe.db.sql(
+			"""
+			UPDATE `tabCase Time Log`
+			SET is_billed = 0, legal_bill = NULL
+			WHERE legal_bill = %s
+			""",
+			(self.name,),
+		)
+
 	def calculate_days_open(self):
 		if self.bill_date:
 			self.days_open = (getdate(nowdate()) - getdate(self.bill_date)).days
@@ -224,11 +241,8 @@ class LegalBill(Document):
 		account_details = _get_wire_account_details(self.receiving_bank, self.currency)
 		if not account_details:
 			frappe.throw(
-				"No wire transfer account is configured for {0} in {1}. "
-				"Select Awash Bank or Sinqee Bank and use USD or ETB as the invoice currency.".format(
-					self.receiving_bank,
-					self.currency,
-				)
+				f"No wire transfer account is configured for {self.receiving_bank} in {self.currency}. "
+				"Select Awash Bank or Sinqee Bank and use USD or ETB as the invoice currency."
 			)
 
 		for fieldname, value in account_details.items():
@@ -260,12 +274,14 @@ class LegalBill(Document):
 			return
 
 		invalid_users = [
-			user for user in escalation_users if not (_is_enabled_user(user) and _user_has_role(user, "Legal Partner"))
+			user
+			for user in escalation_users
+			if not (_is_enabled_user(user) and _user_has_role(user, "Legal Partner"))
 		]
 
 		if invalid_users:
 			frappe.throw(
-				"Escalation Contacts must only contain enabled users with the Legal Partner role: {0}".format(
+				"Escalation Contacts must only contain enabled users with the Legal Partner role: {}".format(
 					", ".join(invalid_users)
 				)
 			)
@@ -321,7 +337,7 @@ class LegalBill(Document):
 					subject=f"[Action Required] Overdue Invoice: {self.name}",
 					message=f"The due date for bill {self.name} has passed. Please send the invoice to the client again.",
 					reference_doctype=self.doctype,
-					reference_name=self.name
+					reference_name=self.name,
 				)
 
 	def notify_partners(self):
@@ -342,14 +358,19 @@ class LegalBill(Document):
 				subject=f"Escalation: Invoice {self.name} Overdue > 30 Days",
 				message=f"The bill {self.name} for {self.customer} remains unpaid after 30 days overdue. Enhanced collection measures may be needed.",
 				reference_doctype=self.doctype,
-				reference_name=self.name
+				reference_name=self.name,
 			)
+
 
 def check_automation_rules():
 	"""
 	Scheduled job to check for overdue bills and send reminders.
 	"""
-	bills = frappe.get_all("Legal Bill", filters={"status": ["in", ["Unpaid", "Reminder Sent"]]}, fields=["name", "due_date", "status", "customer", "bill_date"])
+	bills = frappe.get_all(
+		"Legal Bill",
+		filters={"status": ["in", ["Unpaid", "Reminder Sent"]]},
+		fields=["name", "due_date", "status", "customer", "bill_date"],
+	)
 
 	for bill_data in bills:
 		bill = frappe.get_doc("Legal Bill", bill_data.name)
@@ -371,19 +392,21 @@ def check_automation_rules():
 				bill.save(ignore_permissions=True)
 				bill.send_reminder_email()
 
+
 def _get_legal_finance_role_user():
 	has_role = frappe.qb.DocType("Has Role")
 	user = frappe.qb.DocType("User")
 
 	query = (
 		frappe.qb.from_(has_role)
-		.join(user).on(has_role.parent == user.name)
+		.join(user)
+		.on(has_role.parent == user.name)
 		.select(user.name)
 		.where(
-			(has_role.role == "Legal Finance") &
-			(user.enabled == 1) &
-			(user.name != "Legal Desk") &
-			(user.first_name != "Legal Desk") # Check names too just in case
+			(has_role.role == "Legal Finance")
+			& (user.enabled == 1)
+			& (user.name != "Legal Desk")
+			& (user.first_name != "Legal Desk")  # Check names too just in case
 		)
 		.limit(1)
 	)
@@ -473,7 +496,8 @@ def get_accounts_department_users(doctype, txt, searchfield, start, page_len, fi
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def get_legal_partner_users(doctype, txt, searchfield, start, page_len, filters):
-	return frappe.db.sql("""
+	return frappe.db.sql(
+		"""
 		SELECT DISTINCT u.name, u.full_name
 		FROM `tabUser` u
 		JOIN `tabHas Role` hr ON hr.parent = u.name
@@ -483,8 +507,10 @@ def get_legal_partner_users(doctype, txt, searchfield, start, page_len, filters)
 		AND (u.name LIKE %(txt)s OR u.full_name LIKE %(txt)s)
 		ORDER BY u.full_name ASC
 		LIMIT %(start)s, %(page_len)s
-	""", {
-		"txt": "%" + (txt or "") + "%",
-		"start": start,
-		"page_len": page_len,
-	})
+	""",
+		{
+			"txt": "%" + (txt or "") + "%",
+			"start": start,
+			"page_len": page_len,
+		},
+	)

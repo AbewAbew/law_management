@@ -2,8 +2,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 import frappe
-from law_management.law_management.doctype.legal_bill import legal_bill
 
+from law_management.law_management.doctype.legal_bill import legal_bill
 from law_management.law_management.doctype.legal_bill.legal_bill import (
 	DEFAULT_CURRENCY,
 	DEFAULT_RECEIVING_BANK,
@@ -11,9 +11,9 @@ from law_management.law_management.doctype.legal_bill.legal_bill import (
 	LegalBill,
 	_format_invoice_name,
 	_generate_invoice_name,
+	_get_customer_invoice_details,
 	_get_invoice_series_key,
 	_get_invoice_year,
-	_get_customer_invoice_details,
 	_get_wire_account_details,
 )
 
@@ -41,11 +41,16 @@ class TestLegalBillNaming(unittest.TestCase):
 
 		with (
 			patch.dict(legal_bill.frappe.__dict__, {"db": db}),
-			patch("law_management.law_management.doctype.legal_bill.legal_bill.make_autoname", return_value="TBeST/INV/2026/001"),
+			patch(
+				"law_management.law_management.doctype.legal_bill.legal_bill.make_autoname",
+				return_value="TBeST/INV/2026/001",
+			),
 		):
 			self.assertEqual(_generate_invoice_name("2026"), "TBeST/INV/001/2026")
 
-		db.get_value.assert_called_once_with("Series", "TBeST/INV/2026/", "current", order_by="name", for_update=True)
+		db.get_value.assert_called_once_with(
+			"Series", "TBeST/INV/2026/", "current", order_by="name", for_update=True
+		)
 
 	def test_autoname_sets_invoice_number_from_bill_date_fiscal_year(self):
 		bill = frappe._dict(bill_date="2026-07-08")
@@ -190,3 +195,14 @@ class TestLegalBillNaming(unittest.TestCase):
 		self.assertEqual(bill.subtotal, 100)
 		self.assertEqual(bill.vat_amount, 0)
 		self.assertEqual(bill.grand_total, 100)
+
+	def test_deleting_hourly_invoice_releases_linked_time_logs(self):
+		bill = frappe._dict(name="TBeST/INV/001/2019")
+		fake_db = Mock()
+
+		with patch.object(frappe.local, "db", fake_db, create=True):
+			LegalBill.on_trash(bill)
+
+		fake_db.sql.assert_called_once()
+		self.assertIn("SET is_billed = 0, legal_bill = NULL", fake_db.sql.call_args.args[0])
+		self.assertEqual(fake_db.sql.call_args.args[1], (bill.name,))
