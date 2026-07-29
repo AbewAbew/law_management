@@ -7,7 +7,7 @@ const STANDARD_BILLING_RATES_USD = {
     "Associate": 200,
     "Junior Associate": 150
 };
-const CASE_INVOICE_ROLES = ["Legal Finance", "Legal Partner", "System Manager"];
+const CASE_INVOICE_ROLES = ["HR Manager", "Legal Finance", "Legal Partner", "System Manager"];
 
 frappe.ui.form.on("Case", {
     setup(frm) {

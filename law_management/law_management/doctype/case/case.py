@@ -18,7 +18,8 @@ DEFAULT_CURRENCY = "USD"
 SUPPORTED_CASE_CURRENCIES = {"USD", "ETB"}
 CASE_LEAD_ROLES = ("Legal Partner", "Legal Associate")
 LEGAL_TEAM_ROLES = ("Legal Partner", "Legal Associate", "Legal Paralegal")
-CASE_INVOICE_ROLES = {"Legal Finance", "Legal Partner", "System Manager"}
+CASE_INVOICE_ROLES = {"HR Manager", "Legal Finance", "Legal Partner", "System Manager"}
+CASE_READ_ONLY_ROLES = {"HR Manager", "Legal Finance"}
 EXCLUDED_USER_LINKS = ("Administrator", "Guest")
 LEGAL_DEPARTMENT_NAME = "Legal"
 
@@ -126,7 +127,7 @@ def _check_case_invoice_permission(case, user=None):
 
 	if not roles.intersection(CASE_INVOICE_ROLES):
 		frappe.throw(
-			"Only Legal Finance, Legal Partners, and System Managers can create invoices from a Case.",
+			"Only HR Managers, Legal Finance, Legal Partners, and System Managers can create invoices from a Case.",
 			frappe.PermissionError,
 		)
 
@@ -938,8 +939,8 @@ def has_permission(doc, ptype="read", user=None, debug=False):
 	if "Legal Partner" in roles or "System Manager" in roles:
 		return True
 
-	# 2. Finance can view all Cases but cannot create, edit, or delete them.
-	if "Legal Finance" in roles:
+	# 2. Finance and HR Managers can view all Cases but cannot create, edit, or delete them.
+	if CASE_READ_ONLY_ROLES.intersection(roles):
 		return ptype == "read" and not doc.is_new()
 
 	# 3. Non-partner legal team members:
