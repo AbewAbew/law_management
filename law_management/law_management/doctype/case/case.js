@@ -7,6 +7,7 @@ const STANDARD_BILLING_RATES_USD = {
     "Associate": 200,
     "Junior Associate": 150
 };
+const CASE_INVOICE_ROLES = ["Legal Finance", "Legal Partner", "System Manager"];
 
 frappe.ui.form.on("Case", {
     setup(frm) {
@@ -49,13 +50,15 @@ frappe.ui.form.on("Case", {
             };
         });
 
-        setup_team_member_grid_buttons(frm);
+        if (frm.has_perm("write")) {
+            setup_team_member_grid_buttons(frm);
+        }
 
         // Make Time Log User field Read-only
         frm.fields_dict['time_logs'].grid.update_docfield_property('user', 'read_only', 1);
 
         // Retainer Schedule Generation Button
-        if (frm.doc.billing_type === "Retainer") {
+        if (frm.has_perm("write") && frm.doc.billing_type === "Retainer") {
             frm.fields_dict['generate_retainer_schedule_btn'].$wrapper.find('button').off("click").on('click', () => {
                 frm.call({
                     method: "generate_retainer_schedule",
@@ -187,6 +190,10 @@ frappe.ui.form.on("Case", {
                 });
             }
         });
+
+        if (frm.is_new() || !can_create_case_invoice()) {
+            frm.remove_custom_button(__('Create Invoice'));
+        }
 
         // Add "Export Timesheets" button
         if (frm.doc.time_logs && frm.doc.time_logs.length > 0) {
@@ -324,6 +331,10 @@ function set_standard_billing_rate(cdt, cdn) {
 
 function is_fixed_fee_billing_type(frm) {
     return ["Fixed Fee", "Flat Fee"].includes(frm.doc.billing_type);
+}
+
+function can_create_case_invoice() {
+    return CASE_INVOICE_ROLES.some(role => frappe.user_roles.includes(role));
 }
 
 function open_hourly_invoice_dialog(frm) {

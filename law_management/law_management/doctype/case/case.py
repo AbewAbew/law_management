@@ -18,6 +18,7 @@ DEFAULT_CURRENCY = "USD"
 SUPPORTED_CASE_CURRENCIES = {"USD", "ETB"}
 CASE_LEAD_ROLES = ("Legal Partner", "Legal Associate")
 LEGAL_TEAM_ROLES = ("Legal Partner", "Legal Associate", "Legal Paralegal")
+CASE_INVOICE_ROLES = {"Legal Finance", "Legal Partner", "System Manager"}
 EXCLUDED_USER_LINKS = ("Administrator", "Guest")
 LEGAL_DEPARTMENT_NAME = "Legal"
 
@@ -117,6 +118,23 @@ def _get_case_member_rates(case_name):
 		member_rates[member.user] = _get_member_billing_rate(member)
 
 	return member_rates
+
+
+def _check_case_invoice_permission(case, user=None):
+	user = user or frappe.session.user
+	roles = set(frappe.get_roles(user))
+
+	if not roles.intersection(CASE_INVOICE_ROLES):
+		frappe.throw(
+			"Only Legal Finance, Legal Partners, and System Managers can create invoices from a Case.",
+			frappe.PermissionError,
+		)
+
+	if not case.has_permission("read", user=user):
+		frappe.throw("You do not have permission to view this Case.", frappe.PermissionError)
+
+	if not frappe.has_permission("Legal Bill", "create", user=user):
+		frappe.throw("You do not have permission to create Legal Bills.", frappe.PermissionError)
 
 
 def _get_time_log_duration_minutes(log):
@@ -634,6 +652,7 @@ def get_member_query(doctype, txt, searchfield, start, page_len, filters):
 @frappe.whitelist()
 def create_retainer_invoice(case_name, schedule_name):
 	case = frappe.get_doc("Case", case_name)
+	_check_case_invoice_permission(case)
 	member_rates = _get_case_member_rates(case.name)
 	usage_by_schedule = _calculate_retainer_schedule_usage(
 		case.retainer_schedules, case.time_logs, member_rates
@@ -755,7 +774,7 @@ def create_hourly_invoice(case_name, from_date, to_date):
 
 	frappe.db.sql("SELECT name FROM `tabCase` WHERE name = %s FOR UPDATE", (case_name,))
 	case = frappe.get_doc("Case", case_name)
-	case.check_permission("write")
+	_check_case_invoice_permission(case)
 
 	if case.billing_type != "Hourly":
 		frappe.throw("Hourly invoices can only be created for Cases with Hourly billing type.")
@@ -852,6 +871,7 @@ def create_hourly_invoice(case_name, from_date, to_date):
 @frappe.whitelist()
 def create_milestone_invoice(case_name, milestone_name):
 	case = frappe.get_doc("Case", case_name)
+	_check_case_invoice_permission(case)
 
 	milestone_row = next((m for m in case.milestones if m.milestone_name == milestone_name), None)
 	if not milestone_row:
@@ -900,16 +920,16 @@ def get_permission_query_conditions(user):
 	if not user:
 		user = frappe.session.user
 
-	# 1. Partners and System Managers see everything
+	# Partners, finance, and System Managers see every Case.
 	roles = frappe.get_roles(user)
-	if "Legal Partner" in roles or "System Manager" in roles:
+	if CASE_INVOICE_ROLES.intersection(roles):
 		return ""
 
 	# 2. Non-partner legal team members see only cases where they are a member
 	return f"""(`tabCase`.name in (select parent from `tabCase Member` where user = '{user}'))"""
 
 
-def has_permission(doc, user):
+def has_permission(doc, ptype="read", user=None, debug=False):
 	if not user:
 		user = frappe.session.user
 	roles = frappe.get_roles(user)
@@ -918,7 +938,11 @@ def has_permission(doc, user):
 	if "Legal Partner" in roles or "System Manager" in roles:
 		return True
 
-	# 2. Non-partner legal team members:
+	# 2. Finance can view all Cases but cannot create, edit, or delete them.
+	if "Legal Finance" in roles:
+		return ptype == "read" and not doc.is_new()
+
+	# 3. Non-partner legal team members:
 	# - Create: Blocked. Only Legal Partners and System Managers can create cases.
 	if doc.is_new():
 		return False

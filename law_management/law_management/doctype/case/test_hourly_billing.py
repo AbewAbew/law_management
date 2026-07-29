@@ -138,6 +138,7 @@ class TestHourlyBilling(unittest.TestCase):
 			patch.object(frappe.local, "flags", frappe._dict(in_test=True), create=True),
 			patch.object(case_module.frappe, "get_doc", return_value=case),
 			patch.object(case_module.frappe, "new_doc", return_value=invoice),
+			patch.object(case_module, "_check_case_invoice_permission"),
 			patch.object(
 				case_module,
 				"_get_case_member_rates",
