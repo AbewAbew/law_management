@@ -36,6 +36,7 @@ frappe.ui.form.on("Case", {
 
     refresh(frm) {
         sync_case_child_currencies(frm);
+        setup_activity_type_autocomplete(frm);
 
         // Show button for Fixed Fee (Milestones OR Upfront/Completion)
         // Billing logic removed as per new Legal Bill workflow
@@ -327,6 +328,22 @@ function set_standard_billing_rate(cdt, cdn) {
     if (rate) {
         frappe.model.set_value(cdt, cdn, 'billing_rate', rate);
     }
+}
+
+function setup_activity_type_autocomplete(frm) {
+    const grid = frm.fields_dict.time_logs && frm.fields_dict.time_logs.grid;
+    if (!grid) {
+        return;
+    }
+
+    grid.update_docfield_property("activity_type", "ignore_validation", 1);
+
+    frappe.call({
+        method: "law_management.law_management.doctype.case.case.get_activity_type_options",
+        callback(r) {
+            grid.update_docfield_property("activity_type", "options", r.message || []);
+        }
+    });
 }
 
 function is_fixed_fee_billing_type(frm) {

@@ -103,6 +103,33 @@ def _get_invalid_time_log_users(team_members, time_logs):
 	)
 
 
+def _ensure_time_log_activity_types(time_logs):
+	activity_types = set()
+
+	for log in time_logs or []:
+		activity_type = (_get_row_value(log, "activity_type") or "").strip()
+		if not activity_type:
+			continue
+
+		log.activity_type = activity_type
+		activity_types.add(activity_type)
+
+	for activity_type in sorted(activity_types):
+		if frappe.db.exists("Activity Type", activity_type):
+			continue
+
+		try:
+			frappe.get_doc(
+				{
+					"doctype": "Activity Type",
+					"activity_type": activity_type,
+				}
+			).insert()
+		except frappe.DuplicateEntryError:
+			# Another request may have created the same shared activity concurrently.
+			pass
+
+
 def _get_case_member_rates(case_name):
 	member_rates = {}
 	members = frappe.get_all(
@@ -338,6 +365,7 @@ class Case(Document):
 		self.set_child_table_currencies()
 		self.validate_case_lead()
 		self.validate_time_log_users()
+		_ensure_time_log_activity_types(self.time_logs)
 		self.validate_invoiced_time_logs()
 
 		if self.billing_type == "Hourly":
@@ -542,6 +570,24 @@ def get_member_rate(case, user):
 @frappe.whitelist()
 def get_standard_billing_rate(role):
 	return _get_standard_billing_rate(role)
+
+
+def _get_activity_type_options():
+	if not frappe.has_permission("Activity Type", "read"):
+		return []
+
+	return frappe.get_list(
+		"Activity Type",
+		filters={"disabled": 0},
+		pluck="name",
+		order_by="name asc",
+		limit_page_length=0,
+	)
+
+
+@frappe.whitelist()
+def get_activity_type_options():
+	return _get_activity_type_options()
 
 
 def _get_users_with_roles(roles, txt, start, page_len):
