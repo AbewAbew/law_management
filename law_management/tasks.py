@@ -1,5 +1,6 @@
 import frappe
-from frappe.utils import add_days, getdate, today
+from frappe.utils import add_days, getdate, today, validate_email_address
+
 
 def check_retainer_expiry():
 	"""
@@ -59,19 +60,39 @@ def send_expiry_notification(schedule, days_remaining):
 		)
 
 def get_recipients(case_lead, case_owner):
-	recipients = set()
+	intended_users = set()
 	if case_lead:
-		recipients.add(case_lead)
-	# Also include Case Owner (creator) if different? User request emphasized Case Lead + Legal Finance.
-	# Standard practice is often to include Owner too, but strict request: "case lead and user with Legal Finance role".
-	# The Case Owner (creator) might not be the lead. I'll include lead.
+		intended_users.add(case_lead)
 
-	# Fetch Legal Finance users
-	finance_users = frappe.get_all("Has Role", filters={"role": "Legal Finance", "parenttype": "User"}, fields=["parent"])
+	finance_users = frappe.get_all(
+		"Has Role",
+		filters={"role": "Legal Finance", "parenttype": "User"},
+		fields=["parent"],
+	)
 	for user in finance_users:
-		recipients.add(user.parent)
+		if user.parent:
+			intended_users.add(user.parent)
 
-	return list(recipients)
+	intended_users.difference_update({"Administrator", "Guest"})
+	if not intended_users:
+		return []
+
+	users = frappe.get_all(
+		"User",
+		filters={
+			"name": ["in", sorted(intended_users)],
+			"enabled": 1,
+			"user_type": "System User",
+		},
+		fields=["name", "email"],
+	)
+	recipients_by_key = {}
+	for user in users:
+		email = (user.email or "").strip()
+		if email and validate_email_address(email, throw=False):
+			recipients_by_key.setdefault(email.casefold(), email)
+
+	return [recipients_by_key[key] for key in sorted(recipients_by_key)]
 
 def check_retainer_usage():
 	"""

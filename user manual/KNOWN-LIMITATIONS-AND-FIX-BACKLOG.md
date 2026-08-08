@@ -1,6 +1,6 @@
 # TBeST LPMS Known Limitations and Fix Backlog
 
-[Back to the user manual](README.md)
+[Back to the user manual](README.md) | [Firm decisions questionnaire](FIRM-DECISIONS-QUESTIONNAIRE.md)
 
 This document converts the August 2026 Law Management and IP Management code audit into a trackable repair backlog. Work through the Critical and High sections before implementing convenience features.
 
@@ -303,10 +303,12 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### PAT-003: Patent Filing Validation Is Incomplete
 
-- [ ] **Status:** Open
+- [ ] **Status:** Deferred pending firm/IP counsel confirmation
 - **Problem:** Applicant/inventor differences do not require an assignment statement, and individual priority claims are not validated against the priority deadline.
 - **Impact:** A Patent record can move forward with missing filing evidence or inconsistent priority data.
 - **Source:** [patent_application.py](../../ip_management/ip_management/ip_management/doctype/patent_application/patent_application.py#L30)
+- **Decision required:** Confirm when applicant/inventor differences require assignment evidence, the accepted document type, the priority-date deadline and enforcement behavior, and any different requirements for Patent, Utility Model, and Industrial Design applications.
+- **Interim control:** An IP Manager must review applicant/inventor relationships, assignment evidence, every priority claim, and the application-type checklist before filing. Record the review in Notes and attach the supporting documents.
 - **Proposed fix:** Add the required attachment/fields and server validations after IP counsel confirms requirements for each application type.
 - **Acceptance criteria:**
   - Required assignment evidence is enforced when applicable.
@@ -315,10 +317,12 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### BILL-008: Payment Term Is Hard-Coded to 15 Days
 
-- [ ] **Status:** Open
+- [ ] **Status:** Deferred; current 15-day firm policy retained pending confirmation
 - **Problem:** Saving a Legal Bill always resets Due Date to Bill Date plus 15 days.
-- **Impact:** Client-specific or engagement-specific payment terms cannot be represented.
+- **Impact:** Client-specific or engagement-specific payment terms cannot be represented, but the firm currently requires a standard 15-day term.
 - **Source:** [legal_bill.py](../law_management/law_management/doctype/legal_bill/legal_bill.py#L289)
+- **Question for the firm:** Should every invoice always remain due 15 calendar days after the Bill Date, or are there clients or engagement agreements that require a different payment period?
+- **Interim control:** Keep the automatic 15-day Due Date unchanged. If an engagement requires different terms, billing staff must obtain partner approval and flag the exception before issuing the invoice.
 - **Proposed fix:** Add Payment Terms Days with a firm default of 15 and allow authorized overrides or Customer/engagement defaults.
 - **Acceptance criteria:**
   - Default bills remain 15 days.
@@ -327,11 +331,12 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### BILL-009: Legal Bill Has No Issued/Submitted Lifecycle
 
-- [ ] **Status:** Open
+- [ ] **Status:** Deferred pending firm invoice-control decision
 - **Problem:** Legal Bill is not a submittable accounting document and can remain editable after being sent.
 - **Impact:** Issued invoice content can change without cancellation and reissue controls.
 - **Source:** [legal_bill.json](../law_management/law_management/doctype/legal_bill/legal_bill.json)
-- **Decision required:** Decide whether Legal Bill remains an operational draft or becomes the firm's controlled invoice record.
+- **Decision required:** Decide whether Legal Bill remains an operational draft or becomes the firm's controlled invoice record; confirm issuance, approval, payment, cancellation, correction, and numbering responsibilities in FD-04 and FD-10 of the [Firm Decisions Questionnaire](FIRM-DECISIONS-QUESTIONNAIRE.md).
+- **Interim control:** Finance must treat a bill sent to a client as locked, avoid editing or deleting it, and obtain Partner approval for any documented cancellation and replacement until LPMS enforces the lifecycle.
 - **Proposed fix:** Add Draft, Issued, Cancelled, and Paid controls or make it submittable, including permission and amendment behavior.
 - **Acceptance criteria:**
   - Issued content is immutable except through an audited correction process.
@@ -340,15 +345,15 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### NOTIF-001: Retainer Notifications Do Not Filter Disabled Finance Users
 
-- [ ] **Status:** Open
+- [x] **Status:** Implemented and tested locally; cloud scheduler/email verification pending
 - **Problem:** Recipient lookup reads Legal Finance role rows without joining User or checking `enabled = 1`.
 - **Impact:** Notifications may be sent to disabled or obsolete accounts.
 - **Source:** [tasks.py](../law_management/tasks.py#L61)
-- **Proposed fix:** Join User, require enabled system users with a valid email, and exclude Administrator/Guest.
+- **Resolution:** Resolve the Case Lead and Legal Finance role holders through enabled System User records, require a valid email address, exclude Administrator/Guest, and deduplicate addresses case-insensitively before sending expiry or usage alerts.
 - **Acceptance criteria:**
-  - Only enabled intended recipients receive alerts.
-  - Duplicate addresses are removed.
-  - Tests cover disabled, missing-email, and duplicate-role cases.
+  - [x] Only enabled intended recipients receive alerts.
+  - [x] Duplicate addresses are removed.
+  - [x] Tests cover disabled, missing-email, and duplicate-role cases.
 
 ### INT-001: Outlook Calendar Synchronization Is Not Implemented
 

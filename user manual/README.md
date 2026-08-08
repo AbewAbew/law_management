@@ -913,6 +913,8 @@ These links open the live TBeST system. Access depends on the roles assigned to 
 
 Use the [Known Limitations and Fix Backlog](KNOWN-LIMITATIONS-AND-FIX-BACKLOG.md) to track the defects, incomplete workflows, acceptance criteria, tests, and cloud verification required after each repair.
 
+Use the [Firm Decisions Questionnaire](FIRM-DECISIONS-QUESTIONNAIRE.md) to collect policy approvals, legal-practice rules, billing decisions, integration choices, and missing bank information in one place.
+
 ## Documentation Conventions
 
 Each detailed chapter includes the applicable parts of this structure:

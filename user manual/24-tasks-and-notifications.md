@@ -14,7 +14,7 @@
 | IP deadline | 7 days, 1 day, and due date | IP Case Lead Email |
 | Leave/expense request | On creation | Selected approver and all Department approvers |
 
-Notifications depend on the daily scheduler, enabled Users, correct email fields, and a working outgoing Email Account.
+Notifications depend on the daily scheduler, enabled Users, correct email fields, and a working outgoing Email Account. Retainer alerts resolve the Case Lead and Legal Finance recipients through enabled System User records, exclude Administrator/Guest, reject blank or invalid email addresses, and remove duplicate addresses.
 
 ## Court Appearances
 
