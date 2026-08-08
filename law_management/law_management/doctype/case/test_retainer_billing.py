@@ -4,20 +4,48 @@ from unittest.mock import Mock, patch
 import frappe
 
 from law_management.law_management.doctype.case.case import (
-	Case,
 	DEFAULT_CURRENCY,
+	Case,
+	_build_case_member_from_employee,
 	_calculate_retainer_schedule_usage,
 	_get_document_currency,
 	_get_invalid_time_log_users,
-	_build_case_member_from_employee,
 	_get_legal_department_case_member_role,
 	_get_member_billing_rate,
+	_get_time_logs_for_schedule,
 	_is_lawyer_user,
 	get_user_role_mapping,
 )
 
 
 class TestRetainerBilling(unittest.TestCase):
+	def test_schedule_time_logs_are_limited_to_period(self):
+		logs = [
+			frappe._dict(name="BEFORE", date="2026-06-30"),
+			frappe._dict(name="IN-PERIOD", date="2026-07-01"),
+			frappe._dict(name="AFTER", date="2026-08-01"),
+		]
+		schedule = frappe._dict(start_date="2026-07-01", end_date="2026-07-31")
+
+		self.assertEqual(
+			[log.name for log in _get_time_logs_for_schedule(logs, schedule)],
+			["IN-PERIOD"],
+		)
+
+	def test_invoiced_retainer_row_cannot_be_deleted(self):
+		old_row = frappe._dict(name="RET-ROW-001", legal_bill="TBeST/INV/001/2027")
+		previous = frappe._dict(retainer_schedules=[old_row], milestones=[])
+		case = frappe._dict(retainer_schedules=[], milestones=[])
+		case.is_new = lambda: False
+		case.get_doc_before_save = lambda: previous
+
+		with patch(
+			"law_management.law_management.doctype.case.case.frappe.throw",
+			side_effect=frappe.ValidationError("cannot be deleted"),
+		):
+			with self.assertRaises(frappe.ValidationError):
+				Case.validate_invoiced_billing_rows(case)
+
 	def test_case_currency_defaults_to_usd(self):
 		self.assertEqual(_get_document_currency(frappe._dict(currency=None)), DEFAULT_CURRENCY)
 

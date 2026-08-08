@@ -6,7 +6,13 @@ import math
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import add_days, add_months, cint, flt, getdate, today
+from frappe.utils import add_days, add_months, cint, flt, getdate, now_datetime, today
+
+from law_management.law_management.doctype.legal_bill.legal_bill import (
+	build_billing_source_key,
+	ensure_billing_source_is_available,
+	set_billing_source,
+)
 
 STANDARD_BILLING_RATES_USD = {
 	"Partner": 250,
@@ -20,8 +26,15 @@ CASE_LEAD_ROLES = ("Legal Partner", "Legal Associate")
 LEGAL_TEAM_ROLES = ("Legal Partner", "Legal Associate", "Legal Paralegal")
 CASE_INVOICE_ROLES = {"HR Manager", "Legal Finance", "Legal Partner", "System Manager"}
 CASE_READ_ONLY_ROLES = {"HR Manager", "Legal Finance"}
+FIXED_FEE_APPROVAL_ROLES = {"Legal Partner", "System Manager"}
 EXCLUDED_USER_LINKS = ("Administrator", "Guest")
 LEGAL_DEPARTMENT_NAME = "Legal"
+CONTINGENCY_EXPENSE_HANDLING_OPTIONS = {
+	"Client Pays Expenses Upfront",
+	"Deducted from Settlement (Before Fee)",
+	"Deducted from Settlement (After Fee)",
+	"Lawyer Advances Expenses",
+}
 
 
 def _get_row_value(row, fieldname, default=None):
@@ -36,6 +49,60 @@ def _get_document_currency(doc):
 		return currency
 
 	return DEFAULT_CURRENCY
+
+
+def _calculate_contingency_breakdown(
+	settlement_amount,
+	percentage_of_recovery,
+	approved_expenses,
+	expense_handling,
+	require_settlement=False,
+):
+	settlement = flt(settlement_amount)
+	percentage = flt(percentage_of_recovery)
+	expenses = flt(approved_expenses)
+
+	if percentage <= 0 or percentage > 100:
+		frappe.throw("Percentage of Recovery must be greater than zero and no more than 100%.")
+	if expense_handling not in CONTINGENCY_EXPENSE_HANDLING_OPTIONS:
+		frappe.throw("Select a valid Contingency Expense Handling option.")
+	if expenses < 0:
+		frappe.throw("Approved Case Expenses cannot be negative.")
+	if settlement <= 0:
+		if require_settlement:
+			frappe.throw("Settlement Amount must be greater than zero before contingency invoicing.")
+		return frappe._dict(
+			fee_base=0.0,
+			fee_amount=0.0,
+			expense_reimbursement=0.0,
+			invoice_total=0.0,
+			client_net_recovery=0.0,
+		)
+
+	if expense_handling == "Deducted from Settlement (Before Fee)":
+		fee_base = settlement - expenses
+	else:
+		fee_base = settlement
+
+	if fee_base <= 0:
+		frappe.throw("Approved Case Expenses must be less than the Settlement Amount.")
+
+	fee_amount = flt(fee_base * percentage / 100, 2)
+	expense_reimbursement = expenses if expense_handling == "Lawyer Advances Expenses" else 0.0
+	expenses_deducted_from_recovery = (
+		0.0 if expense_handling == "Client Pays Expenses Upfront" else expenses
+	)
+	client_net_recovery = flt(settlement - fee_amount - expenses_deducted_from_recovery, 2)
+	if client_net_recovery < 0:
+		frappe.throw("The calculated Client Net Recovery cannot be negative.")
+
+	return frappe._dict(
+		fee_base=flt(fee_base, 2),
+		fee_amount=fee_amount,
+		expense_reimbursement=flt(expense_reimbursement, 2),
+		invoice_total=flt(fee_amount + expense_reimbursement, 2),
+		client_net_recovery=client_net_recovery,
+	)
 
 
 def _get_standard_billing_rate(role):
@@ -358,6 +425,26 @@ def _calculate_retainer_schedule_usage(retainer_schedules, time_logs, member_rat
 	return usage_by_schedule
 
 
+def _get_time_logs_for_schedule(time_logs, schedule):
+	period_start = _get_row_value(schedule, "start_date")
+	period_end = _get_row_value(schedule, "end_date")
+	if not (period_start and period_end):
+		return []
+
+	period_start = getdate(period_start)
+	period_end = getdate(period_end)
+	return [
+		log
+		for log in (time_logs or [])
+		if _get_row_value(log, "date")
+		and period_start <= getdate(_get_row_value(log, "date")) <= period_end
+	]
+
+
+def _lock_case(case_name):
+	frappe.db.sql("SELECT name FROM `tabCase` WHERE name = %s FOR UPDATE", (case_name,))
+
+
 class Case(Document):
 	def validate(self):
 		self.currency = _get_document_currency(self)
@@ -367,20 +454,32 @@ class Case(Document):
 		self.validate_time_log_users()
 		_ensure_time_log_activity_types(self.time_logs)
 		self.validate_invoiced_time_logs()
+		self.validate_invoiced_billing_rows()
+		self.validate_fixed_fee_configuration()
+		self.validate_success_fee_configuration()
+		self.validate_contingency_fee_configuration()
 
 		if self.billing_type == "Hourly":
 			self.update_hourly_time_log_billing()
 
 		if self.billing_type == "Retainer":
 			# Only regenerate if configuration changes or table is empty
-			if (
+			should_regenerate_schedule = (
 				not self.retainer_schedules
 				or self.has_value_changed("retainer_amount")
 				or self.has_value_changed("retainer_duration")
 				or self.has_value_changed("payment_frequency")
 				or self.has_value_changed("total_retainer_hours")
 				or self.has_value_changed("payment_start_date")
+			)
+			if should_regenerate_schedule and any(
+				schedule.legal_bill for schedule in (self.retainer_schedules or [])
 			):
+				frappe.throw(
+					"Retainer configuration cannot be changed after a period is invoiced. "
+					"Delete the linked Legal Bill first."
+				)
+			if should_regenerate_schedule:
 				self.generate_retainer_schedule()
 
 		if self.billing_type == "Retainer":
@@ -435,6 +534,234 @@ class Case(Document):
 				frappe.throw(
 					f"Invoiced time log {old_log.name} cannot be changed. Delete its linked Legal Bill first."
 				)
+
+	def validate_invoiced_billing_rows(self):
+		if self.is_new():
+			return
+
+		previous = self.get_doc_before_save()
+		if not previous:
+			return
+
+		for fieldname, protected_fields, label in (
+			(
+				"retainer_schedules",
+				("schedule_name", "start_date", "end_date", "amount", "allocated_hours"),
+				"retainer period",
+			),
+			(
+				"milestones",
+				("milestone_name", "due_date", "amount"),
+				"milestone",
+			),
+		):
+			current_rows = {row.name: row for row in self.get(fieldname) or [] if row.name}
+			for old_row in previous.get(fieldname) or []:
+				if not old_row.legal_bill:
+					continue
+
+				current_row = current_rows.get(old_row.name)
+				if not current_row:
+					frappe.throw(
+						f"Invoiced {label} {old_row.name} cannot be deleted. Delete its linked Legal Bill first."
+					)
+
+				if current_row.legal_bill != old_row.legal_bill or any(
+					current_row.get(field) != old_row.get(field) for field in protected_fields
+				):
+					frappe.throw(
+						f"Invoiced {label} {old_row.name} cannot be changed. Delete its linked Legal Bill first."
+					)
+
+	def validate_fixed_fee_configuration(self):
+		if self.billing_type != "Fixed Fee":
+			return
+
+		if self.payment_structure == "Milestones":
+			if self.fixed_fee_ready_to_bill or self.fixed_fee_legal_bill:
+				frappe.throw(
+					"Use each milestone's Ready to Bill status for a milestone-based Fixed Fee Case."
+				)
+			return
+
+		ready_changed = (self.is_new() and cint(self.fixed_fee_ready_to_bill)) or (
+			not self.is_new() and self.has_value_changed("fixed_fee_ready_to_bill")
+		)
+		if ready_changed and not FIXED_FEE_APPROVAL_ROLES.intersection(
+			frappe.get_roles(frappe.session.user)
+		):
+			frappe.throw(
+				"Only a Legal Partner or System Manager can change Fixed Fee billing readiness.",
+				frappe.PermissionError,
+			)
+
+		if self.fixed_fee_ready_to_bill:
+			if self.payment_structure not in {"Upfront", "Completion"}:
+				frappe.throw("Select Upfront or Completion before marking the Fixed Fee Ready to Bill.")
+			if flt(self.total_fee) <= 0:
+				frappe.throw("Enter a Fixed Fee greater than zero before marking it Ready to Bill.")
+
+		if self.is_new():
+			return
+
+		previous = self.get_doc_before_save()
+		if not previous or not previous.fixed_fee_legal_bill:
+			return
+
+		protected_fields = (
+			"billing_type",
+			"client",
+			"currency",
+			"total_fee",
+			"payment_structure",
+			"fixed_fee_ready_to_bill",
+		)
+		if self.fixed_fee_legal_bill != previous.fixed_fee_legal_bill or any(
+			self.get(fieldname) != previous.get(fieldname) for fieldname in protected_fields
+		):
+			frappe.throw(
+				"Invoiced Fixed Fee terms cannot be changed. Delete the linked Legal Bill first."
+			)
+
+	def validate_success_fee_configuration(self):
+		if self.billing_type != "Fixed Fee" or not cint(self.has_success_fee):
+			if self.success_fee_legal_bill:
+				frappe.throw("Success Fee terms cannot be disabled while a Success Fee invoice is linked.")
+			self.success_fee_amount = 0
+			self.success_fee_condition_met = 0
+			self.success_fee_confirmed_by = None
+			self.success_fee_confirmed_on = None
+			return
+
+		base = flt(self.success_fee_base)
+		percentage = flt(self.success_fee_percentage)
+		if base <= 0:
+			frappe.throw("Success Fee Base must be greater than zero.")
+		if percentage <= 0 or percentage > 100:
+			frappe.throw("Success Fee Percentage must be greater than zero and no more than 100%.")
+		self.success_fee_amount = flt(base * percentage / 100, 2)
+
+		condition_changed = (self.is_new() and cint(self.success_fee_condition_met)) or (
+			not self.is_new() and self.has_value_changed("success_fee_condition_met")
+		)
+		if condition_changed and not FIXED_FEE_APPROVAL_ROLES.intersection(
+			frappe.get_roles(frappe.session.user)
+		):
+			frappe.throw(
+				"Only a Legal Partner or System Manager can change Success Fee confirmation.",
+				frappe.PermissionError,
+			)
+
+		if condition_changed:
+			if self.success_fee_condition_met:
+				self.success_fee_confirmed_by = frappe.session.user
+				self.success_fee_confirmed_on = now_datetime()
+			else:
+				self.success_fee_confirmed_by = None
+				self.success_fee_confirmed_on = None
+
+		if self.is_new():
+			return
+
+		previous = self.get_doc_before_save()
+		if not previous or not previous.success_fee_legal_bill:
+			return
+
+		protected_fields = (
+			"billing_type",
+			"client",
+			"currency",
+			"has_success_fee",
+			"success_fee_base",
+			"success_fee_percentage",
+			"success_fee_amount",
+			"success_fee_condition_met",
+			"success_fee_confirmed_by",
+			"success_fee_confirmed_on",
+		)
+		if self.success_fee_legal_bill != previous.success_fee_legal_bill or any(
+			self.get(fieldname) != previous.get(fieldname) for fieldname in protected_fields
+		):
+			frappe.throw(
+				"Invoiced Success Fee terms cannot be changed. Delete the linked Legal Bill first."
+			)
+
+	def validate_contingency_fee_configuration(self):
+		if self.billing_type != "Contingency":
+			if self.contingency_legal_bill:
+				frappe.throw("Contingency terms cannot be disabled while an invoice is linked.")
+			self.contingency_fee_base = 0
+			self.contingency_fee_amount = 0
+			self.contingency_expense_reimbursement = 0
+			self.contingency_invoice_total = 0
+			self.contingency_client_net_recovery = 0
+			self.contingency_outcome_confirmed = 0
+			self.contingency_confirmed_by = None
+			self.contingency_confirmed_on = None
+			return
+
+		breakdown = _calculate_contingency_breakdown(
+			self.settlement_amount,
+			self.percentage_of_recovery,
+			self.approved_contingency_expenses,
+			self.expense_handling,
+			require_settlement=bool(self.contingency_outcome_confirmed),
+		)
+		self.contingency_fee_base = breakdown.fee_base
+		self.contingency_fee_amount = breakdown.fee_amount
+		self.contingency_expense_reimbursement = breakdown.expense_reimbursement
+		self.contingency_invoice_total = breakdown.invoice_total
+		self.contingency_client_net_recovery = breakdown.client_net_recovery
+
+		confirmation_changed = (self.is_new() and cint(self.contingency_outcome_confirmed)) or (
+			not self.is_new() and self.has_value_changed("contingency_outcome_confirmed")
+		)
+		if confirmation_changed and not FIXED_FEE_APPROVAL_ROLES.intersection(
+			frappe.get_roles(frappe.session.user)
+		):
+			frappe.throw(
+				"Only a Legal Partner or System Manager can change Contingency outcome confirmation.",
+				frappe.PermissionError,
+			)
+
+		if confirmation_changed:
+			if self.contingency_outcome_confirmed:
+				self.contingency_confirmed_by = frappe.session.user
+				self.contingency_confirmed_on = now_datetime()
+			else:
+				self.contingency_confirmed_by = None
+				self.contingency_confirmed_on = None
+
+		if self.is_new():
+			return
+
+		previous = self.get_doc_before_save()
+		if not previous or not previous.contingency_legal_bill:
+			return
+
+		protected_fields = (
+			"billing_type",
+			"client",
+			"currency",
+			"percentage_of_recovery",
+			"settlement_amount",
+			"expense_handling",
+			"approved_contingency_expenses",
+			"contingency_fee_base",
+			"contingency_fee_amount",
+			"contingency_expense_reimbursement",
+			"contingency_invoice_total",
+			"contingency_client_net_recovery",
+			"contingency_outcome_confirmed",
+			"contingency_confirmed_by",
+			"contingency_confirmed_on",
+		)
+		if self.contingency_legal_bill != previous.contingency_legal_bill or any(
+			self.get(fieldname) != previous.get(fieldname) for fieldname in protected_fields
+		):
+			frappe.throw(
+				"Invoiced Contingency terms cannot be changed. Delete the linked Legal Bill first."
+			)
 
 	def update_hourly_time_log_billing(self):
 		member_rates = {
@@ -698,6 +1025,7 @@ def get_member_query(doctype, txt, searchfield, start, page_len, filters):
 
 @frappe.whitelist()
 def create_retainer_invoice(case_name, schedule_name):
+	_lock_case(case_name)
 	case = frappe.get_doc("Case", case_name)
 	_check_case_invoice_permission(case)
 	member_rates = _get_case_member_rates(case.name)
@@ -714,6 +1042,30 @@ def create_retainer_invoice(case_name, schedule_name):
 	schedule_row = next((s for s in case.retainer_schedules if s.schedule_name == schedule_name), None)
 	if not schedule_row:
 		frappe.throw("Invalid Schedule Period selected")
+	if not schedule_row.name:
+		frappe.throw("Save the Case before invoicing this retainer period.")
+	if schedule_row.legal_bill:
+		frappe.throw(
+			f"Legal Bill {frappe.bold(schedule_row.legal_bill)} already exists for this retainer period."
+		)
+	source_key = build_billing_source_key(
+		"Retainer Schedule",
+		"Case",
+		case.name,
+		schedule_row.name,
+	)
+	ensure_billing_source_is_available(source_key)
+
+	schedule_logs = _get_time_logs_for_schedule(case.time_logs, schedule_row)
+	already_billed_logs = [
+		log.name for log in schedule_logs if cint(_get_row_value(log, "is_billed")) and log.name
+	]
+	if already_billed_logs:
+		frappe.throw(
+			"This retainer period contains Time Logs that are already invoiced: {}.".format(
+				", ".join(already_billed_logs)
+			)
+		)
 
 	schedule_usage = usage_by_schedule.get(schedule_name) or frappe._dict()
 	missing_rate_users = schedule_usage.get("missing_rate_users") or []
@@ -756,6 +1108,13 @@ def create_retainer_invoice(case_name, schedule_name):
 	invoice.currency = _get_document_currency(case)
 	invoice.bill_date = today()
 	invoice.due_date = today()  # Or based on payment terms
+	set_billing_source(
+		invoice,
+		"Retainer Schedule",
+		"Case",
+		case.name,
+		schedule_row.name,
+	)
 
 	# Add Line Item
 	invoice.append(
@@ -798,6 +1157,22 @@ def create_retainer_invoice(case_name, schedule_name):
 		)
 
 	invoice.save()
+	frappe.db.set_value(
+		"Retainer Schedule",
+		schedule_row.name,
+		"legal_bill",
+		invoice.name,
+		update_modified=False,
+	)
+	for log in schedule_logs:
+		if not log.name:
+			continue
+		frappe.db.set_value(
+			"Case Time Log",
+			log.name,
+			{"is_billed": 1, "legal_bill": invoice.name},
+			update_modified=False,
+		)
 	return invoice.name
 
 
@@ -812,6 +1187,253 @@ def _get_or_create_hourly_service_item():
 	item.flags.ignore_permissions = True
 	item.save()
 	return item.name
+
+
+def _get_or_create_fixed_fee_service_item():
+	service_item_name = "Fixed Fee"
+	if frappe.db.exists("Legal Service Item", service_item_name):
+		return service_item_name
+
+	try:
+		item = frappe.new_doc("Legal Service Item")
+		item.service_name = service_item_name
+		item.standard_description = "Agreed fixed fee for legal services"
+		item.flags.ignore_permissions = True
+		item.save()
+		return item.name
+	except frappe.DuplicateEntryError:
+		if frappe.db.exists("Legal Service Item", service_item_name):
+			return service_item_name
+		raise
+
+
+@frappe.whitelist()
+def create_fixed_fee_invoice(case_name):
+	_lock_case(case_name)
+	case = frappe.get_doc("Case", case_name)
+	_check_case_invoice_permission(case)
+
+	if case.billing_type != "Fixed Fee":
+		frappe.throw("Fixed Fee invoices can only be created for Cases with Fixed Fee billing type.")
+	if case.payment_structure == "Milestones":
+		frappe.throw("Use the Ready to Bill milestone action for a milestone-based Fixed Fee Case.")
+	if case.payment_structure not in {"Upfront", "Completion"}:
+		frappe.throw("Select Upfront or Completion as the Fixed Fee Payment Structure.")
+	if not cint(case.fixed_fee_ready_to_bill):
+		frappe.throw("A Legal Partner must mark the Fixed Fee Ready to Bill before invoicing.")
+	if flt(case.total_fee) <= 0:
+		frappe.throw("The configured Fixed Fee must be greater than zero.")
+	if case.fixed_fee_legal_bill:
+		frappe.throw(
+			f"Legal Bill {frappe.bold(case.fixed_fee_legal_bill)} already exists for this Fixed Fee."
+		)
+
+	source_key = build_billing_source_key("Fixed Fee", "Case", case.name, case.name)
+	ensure_billing_source_is_available(source_key)
+
+	invoice = frappe.new_doc("Legal Bill")
+	invoice.customer = case.client
+	invoice.reference_doctype = "Case"
+	invoice.case_reference = case.name
+	invoice.currency = _get_document_currency(case)
+	invoice.bill_date = today()
+	set_billing_source(invoice, "Fixed Fee", "Case", case.name, case.name)
+
+	invoice.append(
+		"items",
+		{
+			"service": _get_or_create_fixed_fee_service_item(),
+			"description": f"Agreed Fixed Fee for {case.case_title or case.name}",
+			"qty": 1,
+			"currency": invoice.currency,
+			"rate": flt(case.total_fee),
+			"amount": flt(case.total_fee),
+		},
+	)
+
+	invoice.save()
+	frappe.db.set_value(
+		"Case",
+		case.name,
+		"fixed_fee_legal_bill",
+		invoice.name,
+		update_modified=False,
+	)
+	return invoice.name
+
+
+def _get_or_create_success_fee_service_item():
+	service_item_name = "Success Fee"
+	if frappe.db.exists("Legal Service Item", service_item_name):
+		return service_item_name
+
+	try:
+		item = frappe.new_doc("Legal Service Item")
+		item.service_name = service_item_name
+		item.standard_description = "Contractual success fee for legal services"
+		item.flags.ignore_permissions = True
+		item.save()
+		return item.name
+	except frappe.DuplicateEntryError:
+		if frappe.db.exists("Legal Service Item", service_item_name):
+			return service_item_name
+		raise
+
+
+@frappe.whitelist()
+def create_success_fee_invoice(case_name):
+	_lock_case(case_name)
+	case = frappe.get_doc("Case", case_name)
+	_check_case_invoice_permission(case)
+
+	if case.billing_type != "Fixed Fee" or not cint(case.has_success_fee):
+		frappe.throw("This Case does not have an active Success Fee agreement.")
+	if not cint(case.success_fee_condition_met):
+		frappe.throw("A Legal Partner must confirm the Success Fee condition before invoicing.")
+	if not (case.success_fee_confirmed_by and case.success_fee_confirmed_on):
+		frappe.throw("Save the Partner's Success Fee confirmation before creating the invoice.")
+	if case.success_fee_legal_bill:
+		frappe.throw(
+			f"Legal Bill {frappe.bold(case.success_fee_legal_bill)} already exists for this Success Fee."
+		)
+
+	base = flt(case.success_fee_base)
+	percentage = flt(case.success_fee_percentage)
+	if base <= 0 or percentage <= 0 or percentage > 100:
+		frappe.throw("Success Fee Base and Percentage must contain valid positive values.")
+	amount = flt(base * percentage / 100, 2)
+	if amount <= 0:
+		frappe.throw("The calculated Success Fee must be greater than zero.")
+
+	source_key = build_billing_source_key("Success Fee", "Case", case.name, case.name)
+	ensure_billing_source_is_available(source_key)
+
+	invoice = frappe.new_doc("Legal Bill")
+	invoice.customer = case.client
+	invoice.reference_doctype = "Case"
+	invoice.case_reference = case.name
+	invoice.currency = _get_document_currency(case)
+	invoice.bill_date = today()
+	set_billing_source(invoice, "Success Fee", "Case", case.name, case.name)
+	invoice.append(
+		"items",
+		{
+			"service": _get_or_create_success_fee_service_item(),
+			"description": (
+				f"Success Fee for {case.case_title or case.name}: "
+				f"{percentage:g}% of {invoice.currency} {base:,.2f}"
+			),
+			"qty": 1,
+			"currency": invoice.currency,
+			"rate": amount,
+			"amount": amount,
+		},
+	)
+
+	invoice.save()
+	frappe.db.set_value(
+		"Case",
+		case.name,
+		"success_fee_legal_bill",
+		invoice.name,
+		update_modified=False,
+	)
+	return invoice.name
+
+
+def _get_or_create_contingency_service_item(service_item_name, description):
+	if frappe.db.exists("Legal Service Item", service_item_name):
+		return service_item_name
+
+	try:
+		item = frappe.new_doc("Legal Service Item")
+		item.service_name = service_item_name
+		item.standard_description = description
+		item.flags.ignore_permissions = True
+		item.save()
+		return item.name
+	except frappe.DuplicateEntryError:
+		if frappe.db.exists("Legal Service Item", service_item_name):
+			return service_item_name
+		raise
+
+
+@frappe.whitelist()
+def create_contingency_invoice(case_name):
+	_lock_case(case_name)
+	case = frappe.get_doc("Case", case_name)
+	_check_case_invoice_permission(case)
+
+	if case.billing_type != "Contingency":
+		frappe.throw("Contingency invoices can only be created for Contingency Cases.")
+	if not cint(case.contingency_outcome_confirmed):
+		frappe.throw("A Legal Partner must confirm the recovery outcome before invoicing.")
+	if not (case.contingency_confirmed_by and case.contingency_confirmed_on):
+		frappe.throw("Save the Partner's Contingency confirmation before creating the invoice.")
+	if case.contingency_legal_bill:
+		frappe.throw(
+			f"Legal Bill {frappe.bold(case.contingency_legal_bill)} already exists for this Contingency Fee."
+		)
+
+	breakdown = _calculate_contingency_breakdown(
+		case.settlement_amount,
+		case.percentage_of_recovery,
+		case.approved_contingency_expenses,
+		case.expense_handling,
+		require_settlement=True,
+	)
+	source_key = build_billing_source_key("Contingency Fee", "Case", case.name, case.name)
+	ensure_billing_source_is_available(source_key)
+
+	invoice = frappe.new_doc("Legal Bill")
+	invoice.customer = case.client
+	invoice.reference_doctype = "Case"
+	invoice.case_reference = case.name
+	invoice.currency = _get_document_currency(case)
+	invoice.bill_date = today()
+	set_billing_source(invoice, "Contingency Fee", "Case", case.name, case.name)
+	invoice.append(
+		"items",
+		{
+			"service": _get_or_create_contingency_service_item(
+				"Contingency Fee", "Fee calculated as a percentage of an approved recovery"
+			),
+			"description": (
+				f"Contingency Fee for {case.case_title or case.name}: "
+				f"{flt(case.percentage_of_recovery):g}% of {invoice.currency} "
+				f"{breakdown.fee_base:,.2f} under '{case.expense_handling}'"
+			),
+			"qty": 1,
+			"currency": invoice.currency,
+			"rate": breakdown.fee_amount,
+			"amount": breakdown.fee_amount,
+		},
+	)
+
+	if breakdown.expense_reimbursement > 0:
+		invoice.append(
+			"items",
+			{
+				"service": _get_or_create_contingency_service_item(
+					"Expense Reimbursement", "Reimbursement of approved case expenses"
+				),
+				"description": "Reimbursement of Partner-approved case expenses advanced by the firm",
+				"qty": 1,
+				"currency": invoice.currency,
+				"rate": breakdown.expense_reimbursement,
+				"amount": breakdown.expense_reimbursement,
+			},
+		)
+
+	invoice.save()
+	frappe.db.set_value(
+		"Case",
+		case.name,
+		"contingency_legal_bill",
+		invoice.name,
+		update_modified=False,
+	)
+	return invoice.name
 
 
 @frappe.whitelist()
@@ -917,12 +1539,30 @@ def create_hourly_invoice(case_name, from_date, to_date):
 
 @frappe.whitelist()
 def create_milestone_invoice(case_name, milestone_name):
+	_lock_case(case_name)
 	case = frappe.get_doc("Case", case_name)
 	_check_case_invoice_permission(case)
 
 	milestone_row = next((m for m in case.milestones if m.milestone_name == milestone_name), None)
 	if not milestone_row:
 		frappe.throw("Invalid Milestone selected")
+	if not milestone_row.name:
+		frappe.throw("Save the Case before invoicing this milestone.")
+	if milestone_row.legal_bill:
+		frappe.throw(
+			f"Legal Bill {frappe.bold(milestone_row.legal_bill)} already exists for this milestone."
+		)
+	source_key = build_billing_source_key(
+		"Case Milestone",
+		"Case",
+		case.name,
+		milestone_row.name,
+	)
+	ensure_billing_source_is_available(source_key)
+	if milestone_row.status != "Ready to Bill":
+		frappe.throw(
+			f"Milestone {frappe.bold(milestone_row.milestone_name)} must be Ready to Bill before invoicing."
+		)
 
 	# 1. Find or Create Default Service Item
 	service_item_name = "Milestone Fee"
@@ -945,6 +1585,13 @@ def create_milestone_invoice(case_name, milestone_name):
 	invoice.currency = _get_document_currency(case)
 	invoice.bill_date = today()
 	invoice.due_date = today()
+	set_billing_source(
+		invoice,
+		"Case Milestone",
+		"Case",
+		case.name,
+		milestone_row.name,
+	)
 
 	# Add Line Item
 	invoice.append(
@@ -960,6 +1607,12 @@ def create_milestone_invoice(case_name, milestone_name):
 	)
 
 	invoice.save()
+	frappe.db.set_value(
+		"Case Milestone",
+		milestone_row.name,
+		{"status": "Invoiced", "legal_bill": invoice.name},
+		update_modified=False,
+	)
 	return invoice.name
 
 

@@ -14,7 +14,8 @@
         "allocated_hours",
         "used_hours",
         "excess_hours",
-        "excess_amount"
+        "excess_amount",
+        "legal_bill"
     ],
     "fields": [
         {
@@ -97,6 +98,13 @@
             "fieldtype": "Check",
             "hidden": 1,
             "label": "90% Notification Sent",
+            "read_only": 1
+        },
+        {
+            "fieldname": "legal_bill",
+            "fieldtype": "Link",
+            "label": "Legal Bill",
+            "options": "Legal Bill",
             "read_only": 1
         }
     ],

@@ -10,7 +10,8 @@
   "due_date",
   "currency",
   "amount",
-  "status"
+  "status",
+  "legal_bill"
  ],
  "fields": [
   {
@@ -49,6 +50,13 @@
    "label": "Status",
    "options": "Pending\nReady to Bill\nInvoiced\nPaid",
    "reqd": 1
+  },
+  {
+   "fieldname": "legal_bill",
+   "fieldtype": "Link",
+   "label": "Legal Bill",
+   "options": "Legal Bill",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,

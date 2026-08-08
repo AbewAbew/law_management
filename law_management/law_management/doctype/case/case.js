@@ -38,6 +38,11 @@ frappe.ui.form.on("Case", {
         sync_case_child_currencies(frm);
         setup_activity_type_autocomplete(frm);
 
+        const can_approve_fixed_fee = frappe.user_roles.some(role => ["Legal Partner", "System Manager"].includes(role));
+        frm.set_df_property("fixed_fee_ready_to_bill", "read_only", can_approve_fixed_fee ? 0 : 1);
+        frm.set_df_property("success_fee_condition_met", "read_only", can_approve_fixed_fee ? 0 : 1);
+        frm.set_df_property("contingency_outcome_confirmed", "read_only", can_approve_fixed_fee ? 0 : 1);
+
         // Show button for Fixed Fee (Milestones OR Upfront/Completion)
         // Billing logic removed as per new Legal Bill workflow
 
@@ -96,7 +101,13 @@ frappe.ui.form.on("Case", {
                     return;
                 }
 
-                let options = frm.doc.retainer_schedules.map(d => {
+                let invoiceable_schedules = frm.doc.retainer_schedules.filter(d => !d.legal_bill);
+                if (invoiceable_schedules.length === 0) {
+                    frappe.msgprint(__("All retainer periods already have Legal Bills."));
+                    return;
+                }
+
+                let options = invoiceable_schedules.map(d => {
                     return {
                         label: `${d.schedule_name} (${d.start_date} - ${d.end_date}) : ${format_currency(d.amount, frm.doc.currency || "USD")}`,
                         value: d.schedule_name
@@ -144,7 +155,13 @@ frappe.ui.form.on("Case", {
                     return;
                 }
 
-                let options = frm.doc.milestones.map(m => {
+                let invoiceable_milestones = frm.doc.milestones.filter(m => m.status === 'Ready to Bill' && !m.legal_bill);
+                if (invoiceable_milestones.length === 0) {
+                    frappe.msgprint(__("No milestones are Ready to Bill."));
+                    return;
+                }
+
+                let options = invoiceable_milestones.map(m => {
                     return {
                         label: `${m.milestone_name} : ${format_currency(m.amount, frm.doc.currency || "USD")}`,
                         value: m.milestone_name
@@ -182,8 +199,54 @@ frappe.ui.form.on("Case", {
                 });
                 d.show();
 
+            } else if (is_fixed_fee_billing_type(frm)) {
+                if (!frm.doc.fixed_fee_ready_to_bill) {
+                    frappe.msgprint(__("A Legal Partner must mark the Fixed Fee Ready to Bill before invoicing."));
+                    return;
+                }
+                if (frm.doc.fixed_fee_legal_bill) {
+                    frappe.set_route("Form", "Legal Bill", frm.doc.fixed_fee_legal_bill);
+                    return;
+                }
+
+                frappe.call({
+                    method: "law_management.law_management.doctype.case.case.create_fixed_fee_invoice",
+                    args: {
+                        case_name: frm.doc.name
+                    },
+                    freeze: true,
+                    callback: function (r) {
+                        if (!r.exc && r.message) {
+                            frappe.set_route("Form", "Legal Bill", r.message);
+                        }
+                    }
+                });
+
+            } else if (frm.doc.billing_type === "Contingency") {
+                if (!frm.doc.contingency_outcome_confirmed) {
+                    frappe.msgprint(__("A Legal Partner must confirm the recovery outcome before invoicing."));
+                    return;
+                }
+                if (frm.doc.contingency_legal_bill) {
+                    frappe.set_route("Form", "Legal Bill", frm.doc.contingency_legal_bill);
+                    return;
+                }
+
+                frappe.call({
+                    method: "law_management.law_management.doctype.case.case.create_contingency_invoice",
+                    args: {
+                        case_name: frm.doc.name
+                    },
+                    freeze: true,
+                    callback(r) {
+                        if (!r.exc && r.message) {
+                            frappe.set_route("Form", "Legal Bill", r.message);
+                        }
+                    }
+                });
+
             } else {
-                // Standard Invoice Logic (Hourly, Fixed Fee Upfront etc)
+                // Manual invoice fallback for billing types without a generated path.
                 frappe.new_doc('Legal Bill', {
                     case_reference: frm.doc.name,
                     customer: frm.doc.client,
@@ -195,6 +258,8 @@ frappe.ui.form.on("Case", {
         if (frm.is_new() || !can_create_case_invoice()) {
             frm.remove_custom_button(__('Create Invoice'));
         }
+
+        setup_success_fee_invoice_button(frm);
 
         // Add "Export Timesheets" button
         if (frm.doc.time_logs && frm.doc.time_logs.length > 0) {
@@ -280,6 +345,34 @@ frappe.ui.form.on("Case", {
         }
     },
 
+    success_fee_base(frm) {
+        update_success_fee_amount(frm);
+    },
+
+    success_fee_percentage(frm) {
+        update_success_fee_amount(frm);
+    },
+
+    has_success_fee(frm) {
+        update_success_fee_amount(frm);
+    },
+
+    percentage_of_recovery(frm) {
+        update_contingency_breakdown(frm);
+    },
+
+    settlement_amount(frm) {
+        update_contingency_breakdown(frm);
+    },
+
+    approved_contingency_expenses(frm) {
+        update_contingency_breakdown(frm);
+    },
+
+    expense_handling(frm) {
+        update_contingency_breakdown(frm);
+    },
+
     currency(frm) {
         sync_case_child_currencies(frm);
     },
@@ -352,6 +445,77 @@ function is_fixed_fee_billing_type(frm) {
 
 function can_create_case_invoice() {
     return CASE_INVOICE_ROLES.some(role => frappe.user_roles.includes(role));
+}
+
+function update_success_fee_amount(frm) {
+    const amount = frm.doc.has_success_fee
+        ? flt(frm.doc.success_fee_base) * flt(frm.doc.success_fee_percentage) / 100
+        : 0;
+    frm.set_value("success_fee_amount", flt(amount, 2));
+}
+
+function setup_success_fee_invoice_button(frm) {
+    if (frm.is_new() || !can_create_case_invoice() || !frm.doc.has_success_fee) {
+        return;
+    }
+
+    if (frm.doc.success_fee_legal_bill) {
+        frm.add_custom_button(__("Open Success Fee Invoice"), () => {
+            frappe.set_route("Form", "Legal Bill", frm.doc.success_fee_legal_bill);
+        }, __("Billing"));
+        return;
+    }
+
+    if (!frm.doc.success_fee_condition_met) {
+        return;
+    }
+
+    frm.add_custom_button(__("Create Success Fee Invoice"), () => {
+        if (frm.is_dirty()) {
+            frappe.msgprint(__("Save the Case and Partner confirmation before creating the Success Fee invoice."));
+            return;
+        }
+
+        frappe.call({
+            method: "law_management.law_management.doctype.case.case.create_success_fee_invoice",
+            args: {
+                case_name: frm.doc.name
+            },
+            freeze: true,
+            callback(r) {
+                if (!r.exc && r.message) {
+                    frappe.set_route("Form", "Legal Bill", r.message);
+                }
+            }
+        });
+    }, __("Billing"));
+}
+
+function update_contingency_breakdown(frm) {
+    const settlement = flt(frm.doc.settlement_amount);
+    const percentage = flt(frm.doc.percentage_of_recovery);
+    const expenses = flt(frm.doc.approved_contingency_expenses);
+    const handling = frm.doc.expense_handling;
+
+    let fee_base = settlement;
+    if (handling === "Deducted from Settlement (Before Fee)") {
+        fee_base = settlement - expenses;
+    }
+
+    const fee_amount = fee_base > 0 && percentage > 0
+        ? fee_base * percentage / 100
+        : 0;
+    const reimbursement = handling === "Lawyer Advances Expenses" ? expenses : 0;
+    const recovery_expenses = handling === "Client Pays Expenses Upfront" ? 0 : expenses;
+    const client_net = settlement > 0 ? settlement - fee_amount - recovery_expenses : 0;
+
+    frm.set_value({
+        contingency_fee_base: flt(Math.max(fee_base, 0), 2),
+        contingency_fee_amount: flt(Math.max(fee_amount, 0), 2),
+        contingency_expense_reimbursement: flt(Math.max(reimbursement, 0), 2),
+        contingency_invoice_total: flt(Math.max(fee_amount + reimbursement, 0), 2),
+        contingency_client_net_recovery: flt(client_net, 2)
+    });
 }
 
 function open_hourly_invoice_dialog(frm) {

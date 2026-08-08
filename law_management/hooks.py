@@ -47,7 +47,9 @@ doctype_js = {
 	"Leave Application": "public/js/leave_application_custom.js",
 	"Leave Policy Assignment": "public/js/leave_policy_assignment_custom.js",
 }
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
+doctype_list_js = {
+	"Leave Policy Assignment": "public/js/leave_policy_assignment_list.js",
+}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -168,7 +170,8 @@ scheduler_events = {
 		"law_management.tasks.check_retainer_expiry",
 		"law_management.tasks.check_court_appearances",
 		"law_management.tasks.check_retainer_usage",
-		"law_management.law_management.doctype.legal_bill.legal_bill.check_automation_rules"
+		"law_management.law_management.doctype.legal_bill.legal_bill.check_automation_rules",
+		"law_management.hr.leave_policy_assignment.renew_joining_date_leave_policy_assignments",
 	],
 # 	"hourly": [
 # 		"law_management.tasks.hourly"

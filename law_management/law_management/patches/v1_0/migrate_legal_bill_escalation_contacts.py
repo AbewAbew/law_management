@@ -1,6 +1,5 @@
 import frappe
 
-
 ESCALATION_CONTACT_DOCTYPE = "Legal Bill Escalation Contact"
 
 
@@ -20,7 +19,7 @@ def _sync_legal_bill_contact_fields():
 		SET fieldtype = 'Table MultiSelect',
 			label = 'Escalation Contacts',
 			options = %s,
-			description = 'Partners to notify if the bill is overdue by 30 days.'
+			description = 'Partners to notify when the bill remains unpaid 30 days after the invoice date.'
 		WHERE parent = 'Legal Bill'
 		AND fieldname = 'escalation_contact'
 		""",

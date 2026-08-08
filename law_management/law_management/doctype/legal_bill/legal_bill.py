@@ -7,6 +7,11 @@ from frappe.model.document import Document
 from frappe.model.naming import make_autoname
 from frappe.utils import add_days, flt, getdate, money_in_words, nowdate
 
+from law_management.ethiopian_calendar import (
+	ethiopian_to_gregorian,
+	gregorian_to_ethiopian,
+)
+
 LEGAL_INVOICE_PREFIX = "TBeST/INV"
 LEGAL_INVOICE_DIGITS = 3
 LEGAL_INVOICE_MAX_PER_YEAR = 999
@@ -17,6 +22,16 @@ BANK_ACCOUNT_HOLDER = "TBeST Law LLP"
 BANK_ACCOUNT_HOLDER_TIN = "0081829025"
 ACCOUNTS_DEPARTMENT_NAME = "Accounts"
 EXCLUDED_USER_LINKS = ("Administrator", "Guest")
+SUPPORTED_BILLING_SOURCE_TYPES = {
+	"Retainer Schedule",
+	"Case Milestone",
+	"Fixed Fee",
+	"Success Fee",
+	"Contingency Fee",
+	"IP Stage",
+}
+FINANCE_REMINDER_DAYS_AFTER_BILL = 15
+PARTNER_ESCALATION_DAYS_AFTER_BILL = 30
 WIRE_TRANSFER_ACCOUNTS = {
 	"Awash Bank": {
 		"bank_name_and_address": "AWASH BANK S.C",
@@ -37,9 +52,9 @@ WIRE_TRANSFER_ACCOUNTS = {
 		},
 	},
 }
-# Hamle 1 starts the firm's Ethiopian fiscal invoice year; Sene 30 closes it.
-ETHIOPIAN_FISCAL_YEAR_START_MONTH = 7
-ETHIOPIAN_FISCAL_YEAR_START_DAY = 8
+ETHIOPIAN_FISCAL_YEAR_START_MONTH = 11  # Hamle
+ETHIOPIAN_FISCAL_YEAR_END_MONTH = 10  # Sene
+ETHIOPIAN_FISCAL_YEAR_END_DAY = 30
 
 
 def _get_row_value(row, fieldname, default=None):
@@ -48,17 +63,51 @@ def _get_row_value(row, fieldname, default=None):
 	return getattr(row, fieldname, default)
 
 
+def build_billing_source_key(source_type, reference_doctype, reference_name, source_reference):
+	values = (source_type, reference_doctype, reference_name, source_reference)
+	if not all(values):
+		frappe.throw("Billing source type, document, name, and reference are all required.")
+
+	if source_type not in SUPPORTED_BILLING_SOURCE_TYPES:
+		frappe.throw(f"Unsupported billing source type: {source_type}.")
+
+	return "|".join(str(value) for value in values)
+
+
+def set_billing_source(invoice, source_type, reference_doctype, reference_name, source_reference):
+	invoice.billing_source_type = source_type
+	invoice.billing_source_reference = source_reference
+	invoice.billing_source_key = build_billing_source_key(
+		source_type,
+		reference_doctype,
+		reference_name,
+		source_reference,
+	)
+	return invoice.billing_source_key
+
+
+def ensure_billing_source_is_available(source_key):
+	existing_invoice = frappe.db.get_value("Legal Bill", {"billing_source_key": source_key}, "name")
+	if existing_invoice:
+		frappe.throw(
+			f"Legal Bill {frappe.bold(existing_invoice)} already exists for this billing source."
+		)
+
+
 def _get_invoice_year(bill_date=None):
 	date = getdate(bill_date or nowdate())
-	fiscal_year = date.year
-
-	if (date.month, date.day) >= (
-		ETHIOPIAN_FISCAL_YEAR_START_MONTH,
-		ETHIOPIAN_FISCAL_YEAR_START_DAY,
-	):
-		fiscal_year += 1
-
-	return str(fiscal_year)
+	ethiopian_year, ethiopian_month, _ = gregorian_to_ethiopian(date)
+	fiscal_end_ethiopian_year = (
+		ethiopian_year + 1
+		if ethiopian_month >= ETHIOPIAN_FISCAL_YEAR_START_MONTH
+		else ethiopian_year
+	)
+	fiscal_end_date = ethiopian_to_gregorian(
+		fiscal_end_ethiopian_year,
+		ETHIOPIAN_FISCAL_YEAR_END_MONTH,
+		ETHIOPIAN_FISCAL_YEAR_END_DAY,
+	)
+	return str(fiscal_end_date.year)
 
 
 def _get_invoice_series_key(year):
@@ -177,6 +226,21 @@ def _get_escalation_contact_users(escalation_contact):
 	return users
 
 
+def _get_collection_action(status, bill_date, as_of_date=None):
+	if not bill_date:
+		return None
+
+	days_since_bill = (getdate(as_of_date or nowdate()) - getdate(bill_date)).days
+	if days_since_bill >= PARTNER_ESCALATION_DAYS_AFTER_BILL and status in [
+		"Unpaid",
+		"Reminder Sent",
+	]:
+		return "escalate"
+	if days_since_bill >= FINANCE_REMINDER_DAYS_AFTER_BILL and status == "Unpaid":
+		return "remind"
+	return None
+
+
 class LegalBill(Document):
 	def autoname(self):
 		self.name = _generate_invoice_name(_get_invoice_year(self.bill_date))
@@ -185,6 +249,7 @@ class LegalBill(Document):
 		self.set_default_currency()
 		self.set_customer_invoice_details()
 		self.set_wire_transfer_details()
+		self.validate_billing_source()
 		self.validate_escalation_contact()
 		self.calculate_due_date()
 		self.set_item_currency_and_totals()
@@ -209,6 +274,86 @@ class LegalBill(Document):
 			""",
 			(self.name,),
 		)
+
+		linked_bill = None
+		if self.billing_source_type == "Case Milestone" and self.billing_source_reference:
+			linked_bill = frappe.db.get_value(
+				"Case Milestone", self.billing_source_reference, "legal_bill"
+			)
+		if linked_bill == self.name:
+			frappe.db.set_value(
+				"Case Milestone",
+				self.billing_source_reference,
+				{"status": "Ready to Bill", "legal_bill": None},
+				update_modified=False,
+			)
+		linked_bill = None
+		if self.billing_source_type == "Retainer Schedule" and self.billing_source_reference:
+			linked_bill = frappe.db.get_value(
+				"Retainer Schedule", self.billing_source_reference, "legal_bill"
+			)
+		if linked_bill == self.name:
+			frappe.db.set_value(
+				"Retainer Schedule",
+				self.billing_source_reference,
+				"legal_bill",
+				None,
+				update_modified=False,
+			)
+		if self.billing_source_type == "Fixed Fee" and self.case_reference:
+			linked_bill = frappe.db.get_value("Case", self.case_reference, "fixed_fee_legal_bill")
+			if linked_bill == self.name:
+				frappe.db.set_value(
+					"Case",
+					self.case_reference,
+					"fixed_fee_legal_bill",
+					None,
+					update_modified=False,
+				)
+		if self.billing_source_type == "Success Fee" and self.case_reference:
+			linked_bill = frappe.db.get_value("Case", self.case_reference, "success_fee_legal_bill")
+			if linked_bill == self.name:
+				frappe.db.set_value(
+					"Case",
+					self.case_reference,
+					"success_fee_legal_bill",
+					None,
+					update_modified=False,
+				)
+		if self.billing_source_type == "Contingency Fee" and self.case_reference:
+			linked_bill = frappe.db.get_value("Case", self.case_reference, "contingency_legal_bill")
+			if linked_bill == self.name:
+				frappe.db.set_value(
+					"Case",
+					self.case_reference,
+					"contingency_legal_bill",
+					None,
+					update_modified=False,
+				)
+
+	def validate_billing_source(self):
+		source_fields = (
+			self.billing_source_type,
+			self.billing_source_reference,
+			self.billing_source_key,
+		)
+		if not any(source_fields):
+			return
+
+		source_values = (
+			self.billing_source_type,
+			self.reference_doctype,
+			self.case_reference,
+			self.billing_source_reference,
+		)
+		if not all(source_values):
+			frappe.throw("Billing source fields must either all be set or all be empty.")
+
+		expected_key = build_billing_source_key(*source_values)
+		if self.billing_source_key and self.billing_source_key != expected_key:
+			frappe.throw("Billing source fields cannot be changed independently.")
+
+		self.billing_source_key = expected_key
 
 	def calculate_days_open(self):
 		if self.bill_date:
@@ -307,21 +452,11 @@ class LegalBill(Document):
 			self.workflow_state = "Pending"
 
 	def check_overdue_on_save(self):
-		today = getdate(nowdate())
-		due_date = getdate(self.due_date)
-
-		if today <= due_date:
-			return
-
-		overdue_days = (today - due_date).days
-
-		# 2. Escalation (15 days overdue)
-		if overdue_days >= 15 and self.status in ["Unpaid", "Reminder Sent"]:
+		action = _get_collection_action(self.status, self.bill_date)
+		if action == "escalate":
 			self.status = "Escalated"
 			self.notify_partners()
-
-		# 1. First Reminder (1 day overdue)
-		elif overdue_days >= 1 and self.status == "Unpaid":
+		elif action == "remind":
 			self.status = "Reminder Sent"
 			self.send_reminder_email()
 
@@ -334,8 +469,11 @@ class LegalBill(Document):
 				frappe.sendmail(
 					recipients=[finance_email],
 					sender=sender,
-					subject=f"[Action Required] Overdue Invoice: {self.name}",
-					message=f"The due date for bill {self.name} has passed. Please send the invoice to the client again.",
+					subject=f"[Action Required] Invoice {self.name}: 15-Day Client Reminder",
+					message=(
+						f"Invoice {self.name} for {self.customer} remains unpaid 15 days after its invoice date. "
+						"Please send a payment reminder to the client."
+					),
 					reference_doctype=self.doctype,
 					reference_name=self.name,
 				)
@@ -355,8 +493,11 @@ class LegalBill(Document):
 			frappe.sendmail(
 				recipients=recipients,
 				sender=sender,
-				subject=f"Escalation: Invoice {self.name} Overdue > 30 Days",
-				message=f"The bill {self.name} for {self.customer} remains unpaid after 30 days overdue. Enhanced collection measures may be needed.",
+				subject=f"Escalation: Invoice {self.name}: 30-Day Client Reminder",
+				message=(
+					f"Invoice {self.name} for {self.customer} remains unpaid 30 days after its invoice date. "
+					"Please send an escalated payment reminder to the client."
+				),
 				reference_doctype=self.doctype,
 				reference_name=self.name,
 			)
@@ -374,23 +515,15 @@ def check_automation_rules():
 
 	for bill_data in bills:
 		bill = frappe.get_doc("Legal Bill", bill_data.name)
-		today = getdate(nowdate())
-		due = getdate(bill.due_date)
-
-		if today > due:
-			overdue_days = (today - due).days
-
-			# 2. Escalation (15 days overdue)
-			if overdue_days >= 15 and bill.status in ["Unpaid", "Reminder Sent"]:
-				bill.status = "Escalated"
-				bill.save(ignore_permissions=True)
-				bill.notify_partners()
-
-			# 1. First Reminder (1 day overdue)
-			elif overdue_days >= 1 and bill.status == "Unpaid":
-				bill.status = "Reminder Sent"
-				bill.save(ignore_permissions=True)
-				bill.send_reminder_email()
+		action = _get_collection_action(bill.status, bill.bill_date)
+		if action == "escalate":
+			bill.status = "Escalated"
+			bill.save(ignore_permissions=True)
+			bill.notify_partners()
+		elif action == "remind":
+			bill.status = "Reminder Sent"
+			bill.save(ignore_permissions=True)
+			bill.send_reminder_email()
 
 
 def _get_legal_finance_role_user():

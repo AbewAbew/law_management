@@ -26,7 +26,14 @@
         "has_success_fee",
         "success_fee_base",
         "success_fee_percentage",
+        "success_fee_amount",
+        "success_fee_condition_met",
+        "success_fee_confirmed_by",
+        "success_fee_confirmed_on",
+        "success_fee_legal_bill",
         "payment_structure",
+        "fixed_fee_ready_to_bill",
+        "fixed_fee_legal_bill",
         "payment_method",
         "flat_bank_name",
         "flat_fee_account_number",
@@ -65,6 +72,16 @@
         "percentage_of_recovery",
         "settlement_amount",
         "expense_handling",
+        "approved_contingency_expenses",
+        "contingency_fee_base",
+        "contingency_fee_amount",
+        "contingency_expense_reimbursement",
+        "contingency_invoice_total",
+        "contingency_client_net_recovery",
+        "contingency_outcome_confirmed",
+        "contingency_confirmed_by",
+        "contingency_confirmed_on",
+        "contingency_legal_bill",
         "contingency_payment_method",
         "contingency_bank_name",
         "conitnegency_account_number",
@@ -207,10 +224,69 @@
             "mandatory_depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.has_success_fee"
         },
         {
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.has_success_fee",
+            "fieldname": "success_fee_amount",
+            "fieldtype": "Currency",
+            "label": "Calculated Success Fee",
+            "options": "currency",
+            "read_only": 1
+        },
+        {
+            "default": "0",
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.has_success_fee",
+            "description": "A Legal Partner or System Manager confirms that the contractual success condition occurred.",
+            "fieldname": "success_fee_condition_met",
+            "fieldtype": "Check",
+            "label": "Success Condition Confirmed"
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.has_success_fee && doc.success_fee_condition_met",
+            "fieldname": "success_fee_confirmed_by",
+            "fieldtype": "Link",
+            "label": "Confirmed By",
+            "no_copy": 1,
+            "options": "User",
+            "read_only": 1
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.has_success_fee && doc.success_fee_condition_met",
+            "fieldname": "success_fee_confirmed_on",
+            "fieldtype": "Datetime",
+            "label": "Confirmed On",
+            "no_copy": 1,
+            "read_only": 1
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.has_success_fee",
+            "fieldname": "success_fee_legal_bill",
+            "fieldtype": "Link",
+            "label": "Success Fee Legal Bill",
+            "no_copy": 1,
+            "options": "Legal Bill",
+            "read_only": 1
+        },
+        {
             "fieldname": "payment_structure",
             "fieldtype": "Select",
             "label": "Payment Structure",
             "options": "Upfront\nMilestones\nCompletion"
+        },
+        {
+            "default": "0",
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.payment_structure != 'Milestones'",
+            "description": "A Legal Partner or System Manager must approve the agreed fixed fee before invoicing.",
+            "fieldname": "fixed_fee_ready_to_bill",
+            "fieldtype": "Check",
+            "label": "Ready to Bill"
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.payment_structure != 'Milestones'",
+            "fieldname": "fixed_fee_legal_bill",
+            "fieldtype": "Link",
+            "label": "Fixed Fee Legal Bill",
+            "no_copy": 1,
+            "options": "Legal Bill",
+            "read_only": 1
         },
         {
             "fieldname": "payment_method",
@@ -450,6 +526,88 @@
             "label": "Expense Handling",
             "mandatory_depends_on": "eval:doc.billing_type == 'Contingency'",
             "options": "Client Pays Expenses Upfront\nDeducted from Settlement (Before Fee)\nDeducted from Settlement (After Fee)\nLawyer Advances Expenses"
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
+            "description": "Partner-approved case expenses used by the selected contingency calculation rule.",
+            "fieldname": "approved_contingency_expenses",
+            "fieldtype": "Currency",
+            "label": "Approved Case Expenses",
+            "options": "currency"
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
+            "fieldname": "contingency_fee_base",
+            "fieldtype": "Currency",
+            "label": "Calculated Fee Base",
+            "options": "currency",
+            "read_only": 1
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
+            "fieldname": "contingency_fee_amount",
+            "fieldtype": "Currency",
+            "label": "Calculated Contingency Fee",
+            "options": "currency",
+            "read_only": 1
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
+            "fieldname": "contingency_expense_reimbursement",
+            "fieldtype": "Currency",
+            "label": "Expense Reimbursement on Invoice",
+            "options": "currency",
+            "read_only": 1
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
+            "fieldname": "contingency_invoice_total",
+            "fieldtype": "Currency",
+            "label": "Calculated Invoice Total",
+            "options": "currency",
+            "read_only": 1
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
+            "fieldname": "contingency_client_net_recovery",
+            "fieldtype": "Currency",
+            "label": "Calculated Client Net Recovery",
+            "options": "currency",
+            "read_only": 1
+        },
+        {
+            "default": "0",
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
+            "description": "A Legal Partner or System Manager confirms the final recovery and approved expenses before invoicing.",
+            "fieldname": "contingency_outcome_confirmed",
+            "fieldtype": "Check",
+            "label": "Recovery Outcome Confirmed"
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency' && doc.contingency_outcome_confirmed",
+            "fieldname": "contingency_confirmed_by",
+            "fieldtype": "Link",
+            "label": "Confirmed By",
+            "no_copy": 1,
+            "options": "User",
+            "read_only": 1
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency' && doc.contingency_outcome_confirmed",
+            "fieldname": "contingency_confirmed_on",
+            "fieldtype": "Datetime",
+            "label": "Confirmed On",
+            "no_copy": 1,
+            "read_only": 1
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
+            "fieldname": "contingency_legal_bill",
+            "fieldtype": "Link",
+            "label": "Contingency Legal Bill",
+            "no_copy": 1,
+            "options": "Legal Bill",
+            "read_only": 1
         },
         {
             "fieldname": "contingency_payment_method",
