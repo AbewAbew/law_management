@@ -34,12 +34,7 @@
         "payment_structure",
         "fixed_fee_ready_to_bill",
         "fixed_fee_legal_bill",
-        "payment_method",
-        "flat_bank_name",
-        "flat_fee_account_number",
         "milestones",
-        "payment_instructions",
-        "additional_notes",
         "timesheet_section",
         "time_logs",
         "retainer_configuration_section",
@@ -51,22 +46,11 @@
         "generate_retainer_schedule_btn",
         "payment_end_date",
         "retainer_schedules",
-        "retainer_payment_instruction",
-        "retainer_additional_notes",
-        "retainer_payment_method",
-        "bank_name",
-        "account_number",
-        "mobile_money_number",
         "hourly_billing_configuration_section",
         "non_retainer_hourly_rate",
         "payment_terms",
         "billing_frequency",
         "minimum_billing_increment_minutes",
-        "hourly_payment_method",
-        "hourly_bank_name",
-        "hourly_account_number",
-        "hourly_payment_instructions",
-        "hourly_additional_notes",
         "contingency_billing_configuration_section",
         "column_break_akzs",
         "percentage_of_recovery",
@@ -81,12 +65,7 @@
         "contingency_outcome_confirmed",
         "contingency_confirmed_by",
         "contingency_confirmed_on",
-        "contingency_legal_bill",
-        "contingency_payment_method",
-        "contingency_bank_name",
-        "conitnegency_account_number",
-        "contingency_payment_instructions",
-        "contingency_additional_notes"
+        "contingency_legal_bill"
     ],
     "fields": [
         {
@@ -289,40 +268,11 @@
             "read_only": 1
         },
         {
-            "fieldname": "payment_method",
-            "fieldtype": "Select",
-            "label": "Payment Method",
-            "options": "Bank Transfer\nCheck\nCash\nOnline Payment"
-        },
-        {
-            "depends_on": "eval:doc.payment_method == 'Bank Transfer'",
-            "fieldname": "flat_bank_name",
-            "fieldtype": "Select",
-            "label": "Bank Name",
-            "options": "Commercial Bank of Ethiopia (CBE)\nAwash Bank\nDashen Bank\nBank of Abyssinia\nHibret Bank\nCooperative Bank of Oromia\nWegagen Bank\nNib International Bank\nZemen Bank\nOromia International Bank\nBunna International Bank\nBerhan Bank\nAbay Bank\nAddis International Bank\nEnat Bank\nGlobal Bank Ethiopia\nGoh Betoch Bank\nSiinqee Bank\nTsedey Bank\nAmhara Bank"
-        },
-        {
-            "depends_on": "eval:doc.payment_method == 'Bank Transfer'\r\n",
-            "fieldname": "flat_fee_account_number",
-            "fieldtype": "Data",
-            "label": "Account Number"
-        },
-        {
             "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.payment_structure == 'Milestones'",
             "fieldname": "milestones",
             "fieldtype": "Table",
             "label": "Milestones",
             "options": "Case Milestone"
-        },
-        {
-            "fieldname": "payment_instructions",
-            "fieldtype": "Small Text",
-            "label": "Payment Instructions"
-        },
-        {
-            "fieldname": "additional_notes",
-            "fieldtype": "Small Text",
-            "label": "Additional Notes"
         },
         {
             "fieldname": "timesheet_section",
@@ -394,41 +344,6 @@
             "options": "Retainer Schedule"
         },
         {
-            "fieldname": "retainer_payment_instruction",
-            "fieldtype": "Small Text",
-            "label": "Payment Instructions"
-        },
-        {
-            "fieldname": "retainer_additional_notes",
-            "fieldtype": "Small Text",
-            "label": "Additional Notes"
-        },
-        {
-            "fieldname": "retainer_payment_method",
-            "fieldtype": "Select",
-            "label": " Payment Method",
-            "options": "Bank Transfer\nCheck\nCash\nTelebirr / Mobile Money"
-        },
-        {
-            "depends_on": "eval:doc.retainer_payment_method == 'Bank Transfer'",
-            "fieldname": "bank_name",
-            "fieldtype": "Select",
-            "label": "Bank Name",
-            "options": "Commercial Bank of Ethiopia (CBE)\nAwash Bank\nDashen Bank\nBank of Abyssinia\nHibret Bank\nCooperative Bank of Oromia\nWegagen Bank\nNib International Bank\nZemen Bank\nOromia International Bank\nBunna International Bank\nBerhan Bank\nAbay Bank\nAddis International Bank\nEnat Bank\nGlobal Bank Ethiopia\nGoh Betoch Bank\nSiinqee Bank\nTsedey Bank\nAmhara Bank"
-        },
-        {
-            "depends_on": "eval:doc.retainer_payment_method == 'Bank Transfer'\r\n",
-            "fieldname": "account_number",
-            "fieldtype": "Data",
-            "label": "Account Number"
-        },
-        {
-            "depends_on": "eval:doc.retainer_payment_method == 'Telebirr / Mobile Money'\r\n",
-            "fieldname": "mobile_money_number",
-            "fieldtype": "Phone",
-            "label": "Mobile Money Number"
-        },
-        {
             "depends_on": "eval:doc.billing_type == 'Hourly'\r\n",
             "fieldname": "hourly_billing_configuration_section",
             "fieldtype": "Section Break",
@@ -463,37 +378,6 @@
             "fieldname": "minimum_billing_increment_minutes",
             "fieldtype": "Int",
             "label": "Minimum Billing Increment (minutes)"
-        },
-        {
-            "fieldname": "hourly_payment_method",
-            "fieldtype": "Select",
-            "label": "Payment Method",
-            "mandatory_depends_on": "eval:doc.billing_type == 'Hourly'\r\n",
-            "options": "Bank Transfer\nCheck\nCash\nTelebirr / Mobile Money",
-            "reqd": 1
-        },
-        {
-            "depends_on": "eval:doc.hourly_payment_method == 'Bank Transfer'\r\n",
-            "fieldname": "hourly_bank_name",
-            "fieldtype": "Select",
-            "label": "Bank Name",
-            "options": "Commercial Bank of Ethiopia (CBE)\nAwash Bank\nDashen Bank\nBank of Abyssinia\nHibret Bank\nCooperative Bank of Oromia\nWegagen Bank\nNib International Bank\nZemen Bank\nOromia International Bank\nBunna International Bank\nBerhan Bank\nAbay Bank\nAddis International Bank\nEnat Bank\nGlobal Bank Ethiopia\nGoh Betoch Bank\nSiinqee Bank\nTsedey Bank\nAmhara Bank"
-        },
-        {
-            "depends_on": "eval:doc.hourly_payment_method == 'Bank Transfer'\r\n",
-            "fieldname": "hourly_account_number",
-            "fieldtype": "Data",
-            "label": "Account Number"
-        },
-        {
-            "fieldname": "hourly_payment_instructions",
-            "fieldtype": "Small Text",
-            "label": "Payment Instructions"
-        },
-        {
-            "fieldname": "hourly_additional_notes",
-            "fieldtype": "Small Text",
-            "label": "Additional Notes"
         },
         {
             "depends_on": "eval:doc.billing_type == 'Contingency'\r\n",
@@ -608,35 +492,6 @@
             "no_copy": 1,
             "options": "Legal Bill",
             "read_only": 1
-        },
-        {
-            "fieldname": "contingency_payment_method",
-            "fieldtype": "Select",
-            "label": "Payment Method",
-            "options": "Bank Transfer\nCheck\nCash\nTelebirr / Mobile Money"
-        },
-        {
-            "depends_on": "eval:doc.contingency_payment_method == 'Bank Transfer'\r\n",
-            "fieldname": "contingency_bank_name",
-            "fieldtype": "Select",
-            "label": "Bank Name",
-            "options": "Commercial Bank of Ethiopia (CBE)\nAwash Bank\nDashen Bank\nBank of Abyssinia\nHibret Bank\nCooperative Bank of Oromia\nWegagen Bank\nNib International Bank\nZemen Bank\nOromia International Bank\nBunna International Bank\nBerhan Bank\nAbay Bank\nAddis International Bank\nEnat Bank\nGlobal Bank Ethiopia\nGoh Betoch Bank\nSiinqee Bank\nTsedey Bank\nAmhara Bank"
-        },
-        {
-            "depends_on": "eval:doc.contingency_payment_method == 'Bank Transfer'\r\n",
-            "fieldname": "conitnegency_account_number",
-            "fieldtype": "Data",
-            "label": "Account Number"
-        },
-        {
-            "fieldname": "contingency_payment_instructions",
-            "fieldtype": "Small Text",
-            "label": "Payment Instructions"
-        },
-        {
-            "fieldname": "contingency_additional_notes",
-            "fieldtype": "Small Text",
-            "label": "Additional Notes"
         }
     ],
     "grid_page_length": 50,
