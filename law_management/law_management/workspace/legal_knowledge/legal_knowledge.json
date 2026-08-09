@@ -1,0 +1,60 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"legalKnowledgeHeader\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Legal Knowledge</span>\",\"col\":12}},{\"id\":\"legalOpinions\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Legal Opinions\",\"col\":3}},{\"id\":\"userManual\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"User Manual\",\"col\":3}}]",
+ "creation": "2026-08-09 13:00:00",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "clipboard",
+ "idx": 0,
+ "indicator_color": "",
+ "is_hidden": 0,
+ "label": "Legal Knowledge",
+ "links": [],
+ "modified": "2026-08-09 13:56:41.573532",
+ "modified_by": "Administrator",
+ "module": "Law Management",
+ "name": "Legal Knowledge",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Legal Partner"
+  },
+  {
+   "role": "Legal Associate"
+  },
+  {
+   "role": "IP Manager"
+  },
+  {
+   "role": "IP Staff"
+  }
+ ],
+ "sequence_id": 4.0,
+ "shortcuts": [
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Legal Opinions",
+   "link_to": "Legal Opinion",
+   "stats_filter": "[]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "label": "User Manual",
+   "type": "URL",
+   "url": "/tbest-manual"
+  }
+ ],
+ "title": "Legal Knowledge"
+}

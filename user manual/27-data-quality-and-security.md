@@ -16,6 +16,8 @@ Apply need-to-know access to legal matters, KYC, Employee records, financial dat
 
 The private Wiki space is only for the common LPMS user manual. Login protection does not provide role-level or matter-level separation: every authenticated LPMS user can read its pages. Never place client opinions, Case/IP Case evidence, employee records, invoices, credentials, or other restricted material in Wiki. Do not attach confidential files to Wiki Pages because Wiki Page attachments use public-file storage.
 
+Store opinion metadata and private DOCX/PDF versions only in the dedicated `Legal Opinion` register. Select `Matter Restricted` unless broader reuse has been reviewed. Search results, reports, and direct File access are restricted by the opinion permission model, but downloaded copies leave LPMS control and must be handled under the firm's confidentiality policy.
+
 ## Least Privilege
 
 Use job roles, Case Team membership, and Module Profiles. Limit System Manager. Review combined roles such as Office Manager (HR Manager + Legal Finance). Remove obsolete roles promptly.
@@ -52,6 +54,8 @@ Monthly or quarterly:
 - [ ] Audit history preserved.
 - [ ] Exports and email attachments controlled.
 - [ ] Wiki contains only common staff guidance and guest access remains disabled.
+- [ ] Legal opinions use private DOCX/PDF files and the correct confidentiality level.
+- [ ] Approved opinion files and records have not been replaced or deleted.
 - [ ] Backups and restore tests are current.
 
 [Next: System Manager Operations](28-system-manager-operations.md)

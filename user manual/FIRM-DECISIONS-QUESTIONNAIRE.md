@@ -20,7 +20,7 @@ Use this document for decisions that cannot safely be made from the code alone. 
 | FD-10 | BILL-009 | Legal Bill issue and correction lifecycle | Partners and Finance | Bills remain editable records | Pending decision |
 | FD-11 | INT-001 | Outlook calendar integration | Partners and IT/email provider | Ordinary email notifications only | Pending platform decision |
 | FD-12 | BANK-001 | Sinqee Bank wire details | Finance and bank contact | Account numbers only; incomplete details remain blank | Information required |
-| FD-13 | KB-001 | Confidential legal-opinion library | Partners and practice leads | No confidential Knowledge Base yet | Pending requirements |
+| FD-13 | KB-001 | Confidential legal-opinion library | Partners and practice leads | Provisional secure register implemented locally | Pending policy confirmation |
 
 ## FD-01: Who May Create IP Draft Invoices?
 
@@ -247,6 +247,10 @@ Provide an authoritative bank letter, statement, or confirmation containing:
 
 ## FD-13: Confidential Legal-Opinion Library
 
+**Implemented provisional baseline:** Opinions remain authored outside LPMS as DOCX/PDF. LPMS provides a dedicated permission-controlled register, private document versions, matter links, client-safe metadata, three confidentiality levels, reviewer approval, immutable approved records, supersession, archive, and metadata search. Wiki remains separate and must not store opinions.
+
+**Provisional access:** Legal Partners have broad access; Legal Associates have author/reviewer/matter/approved-scope access; IP Managers have broad IP access and may approve assigned IP opinions; IP Staff have responsible/approved-scope access; Finance and HR have no access.
+
 **Questions**
 
 1. Who may create, review, approve, search, and read opinions?
@@ -257,11 +261,11 @@ Provide an authoritative bank letter, statement, or confirmation containing:
 6. May client-confidential opinions be reused as precedents, and must they be anonymized first?
 7. Who may download attachments or share an opinion outside the firm?
 8. Are retention, deletion, legal-hold, and version-history rules required?
-9. Should full-text search include attachments, or metadata and summaries only?
+9. Is metadata and summary search sufficient, or must LPMS extract and search text inside DOCX/PDF attachments?
 
-**Recommended control:** Build a dedicated Legal Opinion DocType with explicit confidentiality, review, versioning, matter links, and permission-aware search. Do not use public Help Articles for confidential opinions.
+**Recommended confirmation:** Retain the implemented least-privilege baseline. Keep `Matter Restricted` as the default, require one final private document for approval, preserve approved versions, and prohibit external disclosure without partner approval.
 
-**Decision:**
+**Decision:** Provisional technical baseline approved for implementation; policy details above remain for firm confirmation.
 **Approved by/date:**
 **Notes:**
 

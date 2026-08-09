@@ -12,6 +12,8 @@ At work anniversaries: create/verify joining-date Leave Policy Assignments and a
 
 Maintain bank details, Legal Service Items, IP statuses, Print Format, and Letter Head only from approved source information.
 
+For the Legal Opinion register, periodically review roles, matter links, confidentiality levels, additional permitted users, private-file status, superseded records, and failed file access. Never loosen global File permissions to solve an opinion-access problem.
+
 After any approved user-manual Markdown change, synchronize the private Wiki and verify its page/privacy counts. Do not edit production Wiki pages as the sole copy because the repository Markdown is authoritative.
 
 ## Open Controls and Firm Decisions
@@ -102,6 +104,8 @@ git -C apps/wiki rev-parse HEAD
 The manual status must report 33 managed, published, private, and sidebar pages; `disable_guest_access`, `legal_desk_shortcut`, and `ip_workspace_shortcut` must be true; and the default space must be `tbest-manual`. Open [the user manual](https://lpms.tbestlaw.com/tbest-manual) while logged in. In a private/incognito browser session, the same URL must redirect to login rather than display content.
 
 Then test the Legal Desk and IP Management `User Manual` shortcuts, internal chapter links, Wiki search, login, roles, Case creation/visibility, time logs, each billing path, invoice PDF/bank details, leave/expense attachments and notifications, IP Case creation and Case-linked deadline emails, and the controlled Patent naming/status path before official Patent entry. Confirm that no IP Task shortcut or scheduler remains and use [Chapter 23](23-ip-deadlines-tasks-and-billing.md) for the full reminder matrix.
+
+Open [Legal Opinions](https://lpms.tbestlaw.com/app/legal-opinion/) and verify private DOCX/PDF upload, review, return, approval, supersession, archive, and approved-record locking. Test with real non-administrator accounts: a Legal Partner, Legal Associate, IP Manager, IP Staff, Legal Finance user, and HR Manager. Finance and HR must receive a permission error and must not find opinion records or their private files through lists, search, reports, or direct file URLs.
 
 ### Wiki Editing and Security Rules
 

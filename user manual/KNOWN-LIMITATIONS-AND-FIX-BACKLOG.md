@@ -405,16 +405,17 @@ The status text records any remaining firm decision or cloud-verification work. 
   - Both currencies render correctly in the invoice PDF.
   - No unconfirmed value is guessed.
 
-### KB-001: Confidential Legal Opinion Knowledge Base Is Missing
+### KB-001: Confidential Legal Opinion Register
 
-- [ ] **Status:** Open
-- **Problem:** There is no dedicated DocType, permission model, taxonomy, search, or review workflow for legal opinions.
-- **Impact:** The firm lacks a controlled, searchable opinion library. Frappe Help Article is not an appropriate confidential replacement.
-- **Proposed fix:** Design Legal Opinion and supporting taxonomy/attachment records with matter links, confidentiality levels, reviewers, versioning, and full-text search.
+- [ ] **Status:** Implemented and locally tested; cloud deployment and firm validation pending
+- **Implemented:** Dedicated Legal Opinion, document-version, and permitted-user records; private DOCX/PDF enforcement; Case/IP Case links; three confidentiality levels; role and record-level permissions; Draft/Review/Returned/Approved/Superseded/Archived lifecycle; reviewer approval; approved-record/file locking; metadata search; legal/IP navigation; and audit/version history.
+- **Security model:** Legal Partners have broad access; Legal Associates use author/reviewer/matter/approved-scope access; IP Managers have broad IP access; IP Staff use responsible/approved-scope access; Finance and HR have no access. Opinion File list and direct-record permissions follow the parent opinion.
+- **Remaining limitation:** Search covers stored metadata and the client-safe summary, not text inside DOCX/PDF attachments. Taxonomy, retention, anonymization, legal hold, download/external-sharing policy, and whether attachment full-text search is required still need firm confirmation under FD-13.
 - **Acceptance criteria:**
   - Access follows approved legal roles and confidentiality restrictions.
   - Draft, Review, Approved, Superseded, and Archived states are auditable.
-  - Users can search title, topic, legislation, court, date, author, client-safe summary, and attachments.
+  - Users can search title, category, legislation, court, date, author, citations, keywords, and client-safe summary.
+  - If the firm requires attachment-content search, implement permission-aware DOCX/PDF extraction and indexing before marking this item complete.
   - Client-confidential content cannot leak through lists, search, reports, or email.
 
 ### TEST-001: Full IP Test Suite Cannot Create the Standard Test Employee

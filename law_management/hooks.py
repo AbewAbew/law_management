@@ -127,6 +127,8 @@ doctype_list_js = {
 # }
 permission_query_conditions = {
 	"Case": "law_management.law_management.doctype.case.case.get_permission_query_conditions",
+	"Legal Opinion": "law_management.law_management.doctype.legal_opinion.legal_opinion.get_permission_query_conditions",
+	"File": "law_management.law_management.doctype.legal_opinion.legal_opinion.get_file_permission_query_conditions",
 }
 #
 # has_permission = {
@@ -134,6 +136,8 @@ permission_query_conditions = {
 # }
 has_permission = {
 	"Case": "law_management.law_management.doctype.case.case.has_permission",
+	"Legal Opinion": "law_management.law_management.doctype.legal_opinion.legal_opinion.has_permission",
+	"File": "law_management.law_management.doctype.legal_opinion.legal_opinion.has_file_permission",
 }
 
 # DocType Class

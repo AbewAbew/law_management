@@ -90,6 +90,9 @@
 | POA | Power of Attorney. |
 | IP scheduled reminder | Internal Case Lead email generated from a saved IP Case stage date on an exact configured trigger day. It is not a client email or calendar event. |
 | User Manual Wiki | Login-protected common staff guidance synchronized from repository Markdown. It is not approved for confidential legal opinions or attachments. |
+| Legal Opinion register | Permission-controlled index of opinion metadata and private DOCX/PDF versions written outside LPMS. |
+| Matter Restricted | Opinion confidentiality limited to responsible users, matter access, and explicitly permitted legal/IP staff. |
+| Superseded opinion | An approved opinion replaced by a newer approved record while remaining in the audit history. |
 
 ## Navigation
 
@@ -99,5 +102,6 @@
 - Timeline: comments, assignments, versions, and audit events.
 - Attachments: supporting files linked to the current record.
 - User Manual: open `/tbest-manual` or use the Legal Desk/IP Management shortcut; login is required.
+- Legal Opinions: open `/app/legal-opinion/` or use the Legal Knowledge/IP Management shortcut; a legal or IP professional role is required.
 
 For detailed steps, return to the [complete table of contents](README.md).

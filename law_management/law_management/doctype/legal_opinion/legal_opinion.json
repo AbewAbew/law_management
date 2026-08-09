@@ -1,0 +1,341 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "",
+ "creation": "2026-08-09 12:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "overview_tab",
+  "title",
+  "status",
+  "opinion_date",
+  "column_break_overview",
+  "practice_area",
+  "category",
+  "opinion_type",
+  "summary_section",
+  "client_safe_summary",
+  "taxonomy_section",
+  "jurisdiction",
+  "court_or_authority",
+  "column_break_taxonomy",
+  "legislation",
+  "citations",
+  "keywords",
+  "matter_tab",
+  "matter_doctype",
+  "matter_reference",
+  "customer",
+  "confidentiality_section",
+  "confidentiality_level",
+  "permitted_users",
+  "people_tab",
+  "author",
+  "reviewer",
+  "column_break_people",
+  "approved_by",
+  "approved_on",
+  "documents_tab",
+  "documents",
+  "versioning_tab",
+  "supersedes",
+  "superseded_by"
+ ],
+ "fields": [
+  {
+   "fieldname": "overview_tab",
+   "fieldtype": "Tab Break",
+   "label": "Overview"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Opinion Title",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nUnder Review\nReturned for Revision\nApproved\nSuperseded\nArchived",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "opinion_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Opinion Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_overview",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "practice_area",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Practice Area",
+   "options": "Legal\nIntellectual Property\nGeneral",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Category",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "opinion_type",
+   "fieldtype": "Data",
+   "label": "Opinion Type",
+   "search_index": 1
+  },
+  {
+   "fieldname": "summary_section",
+   "fieldtype": "Section Break",
+   "label": "Searchable Summary"
+  },
+  {
+   "description": "A client-safe description used in lists and search. Do not include confidential facts unless the confidentiality level permits every intended reader.",
+   "fieldname": "client_safe_summary",
+   "fieldtype": "Small Text",
+   "label": "Client-Safe Summary",
+   "search_index": 1
+  },
+  {
+   "fieldname": "taxonomy_section",
+   "fieldtype": "Section Break",
+   "label": "Legal Classification"
+  },
+  {
+   "fieldname": "jurisdiction",
+   "fieldtype": "Data",
+   "label": "Jurisdiction",
+   "search_index": 1
+  },
+  {
+   "fieldname": "court_or_authority",
+   "fieldtype": "Data",
+   "label": "Court or Authority",
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_taxonomy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "legislation",
+   "fieldtype": "Small Text",
+   "label": "Legislation",
+   "search_index": 1
+  },
+  {
+   "fieldname": "citations",
+   "fieldtype": "Small Text",
+   "label": "Citations",
+   "search_index": 1
+  },
+  {
+   "description": "Comma-separated search terms.",
+   "fieldname": "keywords",
+   "fieldtype": "Small Text",
+   "label": "Keywords",
+   "search_index": 1
+  },
+  {
+   "fieldname": "matter_tab",
+   "fieldtype": "Tab Break",
+   "label": "Matter and Access"
+  },
+  {
+   "fieldname": "matter_doctype",
+   "fieldtype": "Select",
+   "label": "Matter Type",
+   "options": "\nCase\nIP Case"
+  },
+  {
+   "depends_on": "eval:doc.matter_doctype",
+   "fieldname": "matter_reference",
+   "fieldtype": "Dynamic Link",
+   "label": "Matter Reference",
+   "options": "matter_doctype",
+   "search_index": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Client",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "confidentiality_section",
+   "fieldtype": "Section Break",
+   "label": "Confidentiality"
+  },
+  {
+   "default": "Matter Restricted",
+   "fieldname": "confidentiality_level",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Confidentiality Level",
+   "options": "Matter Restricted\nPractice Group\nLegal Professionals",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Additional users who may read this opinion. This does not grant editing or approval rights.",
+   "fieldname": "permitted_users",
+   "fieldtype": "Table",
+   "label": "Additional Permitted Users",
+   "options": "Legal Opinion Access"
+  },
+  {
+   "fieldname": "people_tab",
+   "fieldtype": "Tab Break",
+   "label": "Author and Review"
+  },
+  {
+   "default": "__user",
+   "fieldname": "author",
+   "fieldtype": "Link",
+   "label": "Author",
+   "options": "User",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Legal opinions require a Legal Partner. IP opinions may use a Legal Partner or IP Manager.",
+   "fieldname": "reviewer",
+   "fieldtype": "Link",
+   "label": "Reviewer",
+   "options": "User"
+  },
+  {
+   "fieldname": "column_break_people",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "documents_tab",
+   "fieldtype": "Tab Break",
+   "label": "Opinion Documents"
+  },
+  {
+   "description": "Upload private DOCX or PDF files. Previous versions remain in this table.",
+   "fieldname": "documents",
+   "fieldtype": "Table",
+   "label": "Document Versions",
+   "options": "Legal Opinion Document"
+  },
+  {
+   "fieldname": "versioning_tab",
+   "fieldtype": "Tab Break",
+   "label": "Supersession"
+  },
+  {
+   "fieldname": "supersedes",
+   "fieldtype": "Link",
+   "label": "Supersedes Opinion",
+   "options": "Legal Opinion"
+  },
+  {
+   "fieldname": "superseded_by",
+   "fieldtype": "Link",
+   "label": "Superseded By",
+   "options": "Legal Opinion",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "links": [],
+ "modified": "2026-08-09 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Law Management",
+ "name": "Legal Opinion",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Legal Partner",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Legal Associate",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "IP Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "IP Staff",
+   "write": 1
+  }
+ ],
+ "protect_attached_files": 1,
+ "search_fields": "title,category,opinion_type,jurisdiction,court_or_authority,legislation,citations,keywords,client_safe_summary",
+ "show_title_field_in_link": 1,
+ "sort_field": "opinion_date",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

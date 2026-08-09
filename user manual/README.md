@@ -743,22 +743,21 @@ Chapter file: [25-documents-search-and-reports.md](25-documents-search-and-repor
 
 Chapter file: [26-knowledge-base-and-opinions.md](26-knowledge-base-and-opinions.md)
 
-> This chapter will be finalized after the Knowledge Base workflow and permissions are enabled for the firm.
-
-1. Purpose of the internal legal-opinion library
-2. Knowledge Base categories and subject taxonomy
-3. Creating an opinion article
-4. Title, summary, full text, author, date, and practice area
-5. Attaching the signed opinion or source documents
-6. Tags, keywords, client-neutral references, and citations
-7. Draft, review, approved, superseded, and archived states
-8. Partner review and publication approval
-9. Confidentiality and client-identifying information
-10. Searching and filtering opinions
-11. Linking an opinion to a Case or IP Case
-12. Version control and superseded opinions
-13. Access restrictions and audit history
-14. Migrating existing opinion documents
+1. Difference between the common User Manual Wiki and the confidential Legal Opinion register
+2. Registering opinions written in DOCX/PDF outside LPMS
+3. Legal Partner, Legal Associate, IP Manager, and IP Staff access
+4. Matter Restricted, Practice Group, and Legal Professionals confidentiality
+5. Creating an opinion record and client-safe metadata
+6. Linking an opinion to a Case, IP Case, or Client
+7. Uploading private DOCX/PDF document versions
+8. Draft, Under Review, Returned, Approved, Superseded, and Archived states
+9. Partner/IP Manager review and approval
+10. Approved-record and attachment immutability
+11. Searching and filtering metadata
+12. Current limitation: no full-text search inside attachments
+13. Superseding and archiving opinions
+14. Secure precedent reuse and external-sharing controls
+15. Migrating existing opinion documents
 
 ---
 
