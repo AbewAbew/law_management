@@ -9,12 +9,12 @@ From a Registered non-renewal IP Case, select **Create Renewal Application**. Th
 On the new record:
 
 1. confirm Case Type is Trademark Renewal;
-2. set Source Origin to Internal;
-3. confirm Original Case/Linked IP Case as shown;
+2. confirm Source Origin is Internal;
+3. confirm the Linked IP Case;
 4. verify original application/expiration and registration information;
 5. save only after comparing to the master Case.
 
-The current mapper sets `case_origin` to Internal while some lock logic uses `source_origin`; set Source Origin explicitly to ensure correct behavior.
+LPMS maps both the internal source and master link automatically. Protected trademark details are fetched from the linked master Case; do not replace them without correcting the source record.
 
 ## External Renewal
 
@@ -30,23 +30,26 @@ When Renewal Application Filed Date is entered:
 - after three and through nine months: Late Renewal (Penalty Applies);
 - after nine months: Cancelled / Time Barred.
 
-These are browser calculations and legal staff must independently verify statutory dates and penalty rules.
+The server performs the authoritative calculations when the record is saved, while the form provides immediate feedback. Legal staff must still independently verify statutory dates and penalty rules against the source evidence.
+
+For automated email, Renewal Due Date sends one 90-day reminder only when Case Type is Trademark Renewal, Reminder Needed is selected, and Renewal Application Filed Date is blank. The separate Renewal Date display represents the later seven-year cycle and sends at 7 days, 1 day, and its displayed date. See [Chapter 23](23-ip-deadlines-tasks-and-billing.md) for the complete logic.
 
 ## Documents and Completion
 
 Complete filing date, filing proof/receipt, POA Status/Document, advertisement fields, certificate information, and notes. Advertisement Published changes status to Renewed; application date changes it to Renewal Filed.
 
-## Renewal Billing Limitation
+## Renewal Publication Billing
 
-The server supports a **Renewal Publication** Legal Bill with renewal-specific service items, but the DocType currently has no `Create Renewal Publication Invoice` field/button. The visible general publication button can create ordinary trademark publication items instead.
+On a Trademark Renewal, use **Create Renewal Publication Invoice** in the renewal publication section. LPMS creates a draft Legal Bill using Trademark Renewal Publication Fee and Professional Fee - Renewal Publication, links it to the IP Case, and copies the advertisement attachment.
 
-Until corrected, create the Legal Bill manually using Trademark Renewal Publication Fee and Professional Fee - Renewal Publication, link the IP Case, and attach the advertisement. Do not issue a zero-rate or incorrectly labeled bill.
+The ordinary trademark publication action is hidden for renewal Cases. Missing or zero Standard Rates block creation, and a second active Renewal Publication bill for the same Case is rejected.
 
 ## Renewal Checklist
 
 - [ ] Internal/external source and master link are correct.
 - [ ] Trademark details and original registration evidence match.
 - [ ] Due, filed, expiration, and next renewal dates verified.
+- [ ] Reminder Needed is selected only while the 90-day Renewal Due reminder is required.
 - [ ] Late status/penalty independently reviewed.
 - [ ] POA, filing, advertisement, and certificate documents attached.
 - [ ] Renewal bill uses correct services, rates, currency, and Case link.

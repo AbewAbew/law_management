@@ -2,9 +2,21 @@
 
 [Back to the table of contents](README.md)
 
-## Current Status
+## Staff User Manual Wiki
 
-TBeST does not currently have a dedicated legal-opinion Knowledge Base DocType, review workflow, or role permissions. Frappe's Help Article feature is for website/product help and is not configured as a confidential legal-opinion library. Do not upload client opinions there as a production solution.
+The LPMS user manual is published to a private Frappe Wiki space at [TBeST LPMS User Manual](https://lpms.tbestlaw.com/tbest-manual). The Legal Desk and IP Management workspaces also contain a `User Manual` shortcut.
+
+The Wiki requires an LPMS login. Guest access is disabled globally and each imported manual page has `Allow Guest` cleared. All authenticated LPMS users can read the manual, regardless of their legal, IP, HR, or finance role.
+
+The Markdown files in the `law_management/user manual` folder remain the authoritative source. A System Manager updates those files through the controlled development and deployment process, then runs the documented sync command. The sync updates changed pages, preserves Wiki revision history, rebuilds the grouped sidebar, and leaves unchanged pages alone. Direct edits made only in the Wiki interface may be overwritten by the next sync.
+
+Do not attach client documents, employee documents, bank evidence, legal opinions, or other confidential records to manual Wiki pages. Wiki Page attachments are public-file attachments at the DocType level even when page access requires login.
+
+## Legal Opinion Library Status
+
+Frappe Wiki is **not** the approved legal-opinion library. Its page access model distinguishes guests from authenticated users, but it does not enforce Case Team membership or separate legal, IP, HR, and finance readers. Every authenticated LPMS user could read a Wiki opinion page.
+
+TBeST does not currently have a dedicated legal-opinion Knowledge Base DocType, review workflow, or record-level permissions. Do not upload client opinions to Wiki, Help Article, or another general website-content feature as a production solution.
 
 Until the feature is implemented, use the firm's approved secure document repository and naming/indexing policy.
 
@@ -34,6 +46,8 @@ The future library should contain:
 ## Migration Preparation
 
 Inventory existing opinions, assign an owner, remove duplicates, identify confidentiality, define practice categories, and select the authoritative version. Do not bulk import before permissions and search are tested.
+
+The user-manual Wiki and a future opinion library must remain separate. The opinion library requires its own DocType, permissions, workflow, and attachment controls even if Wiki is retained for general internal guidance.
 
 ## Acceptance Checklist Before Launch
 

@@ -6,7 +6,7 @@ This folder contains the user and administrator manual for the TBeST Law Practic
 
 The manual covers account administration, employee records, leave, expenses, clients, legal cases, billing, invoices, court appearances, intellectual property matters, patents, deadlines, notifications, documents, reporting, security, and troubleshooting.
 
-> **Documentation status:** All 30 chapters are complete and linked below. Operational limitations found during the code audit are identified in the relevant chapters.
+> **Documentation status:** All 30 chapters were code-checked and link-checked on 9 August 2026. Open firm decisions and operational limitations are identified in the relevant chapters and the tracked backlog.
 
 ## Intended Audience
 
@@ -539,7 +539,7 @@ Chapter file: [17-ip-cases.md](17-ip-cases.md)
 16. Notes and additional actions
 17. Updating the Case Status
 18. Automatic status-history entries
-19. Scheduled task and email generation from dated stage fields
+19. Scheduled Case-linked email generation from dated stage fields
 20. IP Case checklist
 
 ### 18. [New Trademark Workflow](18-new-trademark-workflow.md)
@@ -660,7 +660,7 @@ Chapter file: [22-patents.md](22-patents.md)
 24. Court proceedings and legal notes
 25. Patent application checklist
 
-### 23. [IP Deadlines, Tasks, Notifications, and Billing](23-ip-deadlines-tasks-and-billing.md)
+### 23. [IP Deadlines, Notifications, and Billing](23-ip-deadlines-tasks-and-billing.md)
 
 Chapter file: [23-ip-deadlines-tasks-and-billing.md](23-ip-deadlines-tasks-and-billing.md)
 
@@ -671,21 +671,29 @@ Chapter file: [23-ip-deadlines-tasks-and-billing.md](23-ip-deadlines-tasks-and-b
 5. Office-action response deadline
 6. Non-use vulnerability date
 7. Renewal date
-8. Email alerts at seven days, one day, and the due date
-9. Local Agent email requirements
-10. Creating IP Tasks manually
-11. Automatically generated IP Tasks
-12. Assigning, completing, and cancelling IP Tasks
-13. IP Legal Bill stage matrix
-14. Filing invoice items
-15. Publication invoice items
-16. Registration invoice items
-17. Renewal publication invoice items
-18. Recordal filing and publication invoice items
-19. Linked Customer requirements for billing
-20. Supporting-document attachments transferred to Legal Bills
-21. Completing rates and VAT before sending an IP invoice
-22. IP deadline and billing checklist
+8. Daily IP reminder processing flow
+9. Complete reminder matrix and calculated source dates
+10. Email alerts at seven days, one day, and the due date
+11. Registration Fee Due email at 14 days
+12. Trademark Renewal Due email at 90 days
+13. Enabled Case Lead recipient requirements
+14. Email subjects, message content, Case links, and Email Queue
+15. Completion and payment suppression rules
+16. Duplicate prevention and missed exact-day reminders
+17. Dates that do not currently send IP email
+18. Patent email-reminder limitations
+19. IP Case as the single source of truth
+20. IP-generated invoice collection reminders at 15 and 30 days
+21. IP Legal Bill stage matrix
+22. Filing invoice items
+23. Publication invoice items
+24. Registration invoice items
+25. Renewal publication invoice items
+26. Recordal filing and publication invoice items
+27. Linked Customer requirements for billing
+28. Supporting-document attachments transferred to Legal Bills
+29. Completing rates and VAT before sending an IP invoice
+30. IP deadline and billing checklist
 
 ---
 
@@ -789,7 +797,7 @@ Chapter file: [28-system-manager-operations.md](28-system-manager-operations.md)
 8. Invoice sequence and fiscal-year checks
 9. Bank-detail maintenance
 10. Legal Service Item maintenance
-11. IP status and workflow-rule maintenance
+11. IP status, deadline, and reminder maintenance
 12. Print Format and Letter Head maintenance
 13. Backup and restore responsibilities
 14. Applying GitHub updates to the cloud site
@@ -827,7 +835,7 @@ Chapter file: [29-troubleshooting.md](29-troubleshooting.md)
 24. IP deadline was not calculated
 25. IP reminder email was not sent
 26. Trademark Owner has no linked Customer
-27. IP invoice contains zero rates
+27. IP invoice creation reports a missing or zero service rate
 28. Permission denied messages
 29. When to contact the System Manager
 30. Information to capture before reporting a problem
@@ -871,6 +879,7 @@ These links open the live TBeST system. Access depends on the roles assigned to 
 
 | Area | Cloud link |
 |---|---|
+| User Manual Wiki | [Open User Manual](https://lpms.tbestlaw.com/tbest-manual) |
 | Legal Desk workspace | [Open Legal Desk](https://lpms.tbestlaw.com/app/legal-desk/) |
 | IP Management workspace | [Open IP Management](https://lpms.tbestlaw.com/app/ip-management/) |
 | Users | [Open Users](https://lpms.tbestlaw.com/app/user/) |
@@ -900,7 +909,6 @@ These links open the live TBeST system. Access depends on the roles assigned to 
 | Trademark Owners | [Open Trademark Owners](https://lpms.tbestlaw.com/app/trademark-owner/) |
 | IP Cases | [Open IP Cases](https://lpms.tbestlaw.com/app/ip-case/) |
 | IP Case Statuses | [Open IP Case Statuses](https://lpms.tbestlaw.com/app/ip-case-status/) |
-| IP Tasks | [Open IP Tasks](https://lpms.tbestlaw.com/app/ip-task/) |
 | Patent Applications | [Open Patent Applications](https://lpms.tbestlaw.com/app/patent-application/) |
 | Tasks | [Open Tasks](https://lpms.tbestlaw.com/app/task/) |
 | To Dos | [Open To Dos](https://lpms.tbestlaw.com/app/todo/) |

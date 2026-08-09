@@ -24,22 +24,20 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ## Critical
 
-### IP-001: Renewal Scheduler References a Missing Field
+### IP-001: Retired Renewal Task Scheduler Referenced a Missing Field
 
-- [x] **Status:** Implemented and tested locally; cloud deployment and scheduler verification pending
-- **Problem:** The renewal SQL query selects and uses `firm_name`, but IP Case has no field with that name. The renewal portion of the daily IP task job can fail.
-- **Impact:** Renewal reminder tasks may not be created, and the scheduler records an error.
-- **Source:** [tasks.py](../../ip_management/ip_management/tasks.py#L122)
-- **Proposed fix:** Replace `firm_name` with the correct payer/customer field and fetch the display name safely. Keep `firm_email` only if it is the approved contact source.
+- [x] **Status:** Original defect was fixed and deployed; the duplicate task scheduler is now retired locally pending deployment
+- **Problem:** The former renewal task query used a missing `firm_name` field and duplicated reminders already owned by the IP Case.
+- **Impact:** Renewal task creation could fail while maintaining a second operational record outside the IP Case.
+- **Resolution:** Remove the IP Task scheduler and DocType. Preserve its unique 90-day renewal interval in the Case-linked email scheduler, which reads the IP Case Lead and actual Renewal Due Date.
 - **Acceptance criteria:**
-  - The daily job completes without an SQL error.
-  - A due renewal creates one IP Task with the correct Case, due date, customer name, and email.
-  - Re-running the job does not create a duplicate open task.
-  - Automated tests cover records with and without contact details.
+  - [x] A pending renewal sends a Case-linked email exactly 90 days before Renewal Due Date.
+  - [x] A filed renewal is excluded.
+  - [x] No scheduler hook or source reference to the former task query remains.
 
 ### IP-002: IP Billing Roles and Finance Access Do Not Form a Working Workflow
 
-- [x] **Status:** Implemented and tested locally; cloud role and Module Profile verification pending
+- [x] **Status:** Implemented, tested, and deployed; production role and Module Profile verification pending
 - **Problem:** IP Manager and IP Staff can see IP invoice controls, but Legal Bill does not grant those roles create/read permission. Legal Finance can manage Legal Bills but cannot read the linked IP Case under the current IP permissions.
 - **Impact:** An IP user can click an invoice button and receive a permission error, while Finance cannot inspect the source matter without another role.
 - **Source:** [Legal Bill permissions](../law_management/law_management/doctype/legal_bill/legal_bill.json#L387) and [IP Case permissions](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.json#L1087)
@@ -54,7 +52,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### IP-003: Generated IP Invoice Items Are Zero Value
 
-- [x] **Status:** Implemented and tested locally; approved IP rates and cloud verification pending
+- [x] **Status:** Implemented, tested, and deployed; approved IP rates and a production invoice test pending
 - **Problem:** IP stage billing explicitly assigns `rate = 0` and saves the Legal Bill.
 - **Impact:** A zero-value invoice can be created or accidentally issued.
 - **Source:** [ip_case.py](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.py#L211)
@@ -67,7 +65,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### BILL-001: Retainer Schedules Can Be Invoiced More Than Once
 
-- [x] **Status:** Implemented and tested locally; cloud deployment and concurrency verification pending
+- [x] **Status:** Implemented, tested, and deployed; production concurrency verification pending
 - **Problem:** Retainer invoice creation does not check for an existing bill for the schedule and does not mark the schedule or covered Time Logs as invoiced.
 - **Impact:** Finance can accidentally bill the same retainer fee and excess hours repeatedly.
 - **Source:** [case.py](../law_management/law_management/doctype/case/case.py#L700)
@@ -81,7 +79,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### BILL-002: Milestones Can Be Invoiced Repeatedly
 
-- [x] **Status:** Implemented and tested locally; cloud deployment and concurrency verification pending
+- [x] **Status:** Implemented, tested, and deployed; production concurrency verification pending
 - **Problem:** Milestone invoice creation neither checks for an existing invoice nor changes milestone status.
 - **Impact:** Duplicate milestone bills can be generated.
 - **Source:** [case.py](../law_management/law_management/doctype/case/case.py#L918)
@@ -97,7 +95,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### PAT-001: Patent Naming Series Is Assigned Too Late
 
-- [x] **Status:** Implemented and tested locally; cloud creation and year-rollover verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled creation and year-rollover verification pending
 - **Problem:** Patent naming series is assigned in `before_save`, after Frappe normally assigns a new document name.
 - **Impact:** Patent creation can fail or use an unintended name.
 - **Source:** [patent_application.py](../../ip_management/ip_management/ip_management/doctype/patent_application/patent_application.py#L9)
@@ -109,7 +107,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### PAT-002: Patent Status Cannot Progress
 
-- [x] **Status:** Implemented and tested locally; firm transition approval and cloud verification pending
+- [x] **Status:** Implemented, tested, and deployed; firm transition approval and controlled production verification pending
 - **Problem:** Status is read-only and no server-side workflow advances it from Draft.
 - **Impact:** Patent matters cannot be managed through their intended lifecycle.
 - **Source:** [patent_application.json](../../ip_management/ip_management/ip_management/doctype/patent_application/patent_application.json#L115)
@@ -122,7 +120,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### IP-004: IP Status History Is Appended After Child Tables Are Saved
 
-- [x] **Status:** Implemented and tested locally; cloud deployment and audit-history verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled audit-history verification pending
 - **Problem:** A status-history row is appended during `on_update`, which occurs after normal child-table persistence.
 - **Impact:** The visible status may change without a durable audit-history row.
 - **Source:** [ip_case.py](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.py#L84)
@@ -134,20 +132,20 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### IP-005: Workflow Rule Request Type Filter Is Ignored
 
-- [x] **Status:** Retired locally after firm confirmed workflow rules are not used; cloud migration pending
+- [x] **Status:** Retired, tested, and deployed after the firm confirmed workflow rules are not used
 - **Problem:** Rule lookup uses only Triggering Status. Request Type Filter is never applied, and IP Case has no matching Request Type field.
 - **Impact:** The wrong rule may create a deadline/task when multiple matter types share a status.
-- **Source:** [ip_case.py](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.py#L93) and [ip_workflow_rule.json](../../ip_management/ip_management/ip_management/doctype/ip_workflow_rule/ip_workflow_rule.json#L33)
-- **Resolution:** Remove the obsolete rule/request masters and status-triggered task path. Keep status history, fixed stage-date calculations, daily reminder tasks, and deadline emails.
+- **Source:** Historical IP Case workflow-rule lookup, removed from [ip_case.py](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.py)
+- **Resolution:** Remove the obsolete rule/request masters and status-triggered task path. Keep status history, fixed stage-date calculations, and Case-linked deadline emails.
 - **Acceptance criteria:**
   - IP Case status changes no longer query IP Workflow Rule.
-  - IP Task no longer links to a workflow rule.
-  - Fixed-date reminder tasks and emails remain operational.
+  - IP Task and configurable workflow rules are retired.
+  - Fixed-date Case-linked reminder emails remain operational.
   - Obsolete DocTypes are removed during migration.
 
 ### IP-006: Internal Renewal Mapping Uses Mismatched Fields
 
-- [x] **Status:** Implemented and tested locally; cloud deployment and renewal-form verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled renewal-form verification pending
 - **Problem:** Renewal mapping fills `case_origin` and `original_case`, while lock/display logic checks `source_origin` and `linked_ip_case`.
 - **Impact:** An internally generated renewal may not be recognized or locked as an internal renewal.
 - **Source:** [ip_case.py](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.py#L23) and [ip_case.js](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.js#L125)
@@ -160,7 +158,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### IP-007: Renewal Publication Billing Handler Has No Button
 
-- [x] **Status:** Implemented and tested locally; cloud deployment and UI verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled UI verification pending
 - **Problem:** JavaScript defines `create_renewal_publication_invoice`, but IP Case has no corresponding Button field.
 - **Impact:** Users cannot invoke renewal-specific billing through the intended UI and may use the ordinary publication bill incorrectly.
 - **Source:** [ip_case.js](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.js#L405) and [ip_case.json](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.json)
@@ -172,7 +170,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### IP-008: IP Stage Bills Have No Duplicate Protection
 
-- [x] **Status:** Implemented and tested locally; cloud deployment and reissue-policy verification pending
+- [x] **Status:** Implemented, tested, and deployed; firm reissue policy and controlled verification pending
 - **Problem:** Filing, publication, registration, renewal, and recordal billing actions can be repeated for the same stage.
 - **Impact:** Duplicate invoices can be created even after rates are fixed.
 - **Source:** [ip_case.py](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.py#L143)
@@ -184,7 +182,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### IP-009: Core IP Status and Deadline Logic Is Browser-Only
 
-- [x] **Status:** Implemented and tested locally; cloud import/API and form verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled import/API and form verification pending
 - **Problem:** Many status changes and deadline calculations run only in `ip_case.js`.
 - **Impact:** Imports, API updates, background jobs, and disabled JavaScript can save inconsistent records.
 - **Source:** [ip_case.js](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.js)
@@ -196,7 +194,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### BILL-003: Escalation Happens at 15 Days but Says 30 Days
 
-- [x] **Status:** Implemented and tested locally; cloud scheduler/email verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled scheduler/email verification pending
 - **Problem:** Code escalates at 15 overdue days, while the subject, message, and field description say more than 30 days.
 - **Impact:** Recipients receive factually incorrect collection notices.
 - **Source:** [legal_bill.py](../law_management/law_management/doctype/legal_bill/legal_bill.py#L318) and [legal_bill.json](../law_management/law_management/doctype/legal_bill/legal_bill.json#L326)
@@ -208,7 +206,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### BILL-004: Fixed Fee Does Not Automatically Populate the Bill
 
-- [x] **Status:** Implemented and tested locally; cloud role/UI and reissue verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled role/UI and reissue verification pending
 - **Problem:** Case Total Fee records the agreement but does not generate the fixed-fee Legal Bill line.
 - **Impact:** Finance must manually reproduce the amount, increasing entry risk.
 - **Source:** [case.json](../law_management/law_management/doctype/case/case.json#L182)
@@ -221,7 +219,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### BILL-005: Success Fee Is Not Calculated or Invoiced
 
-- [x] **Status:** Implemented and tested locally under a provisional policy; firm approval and cloud verification pending
+- [x] **Status:** Implemented, tested, and deployed under a provisional policy; firm approval pending
 - **Problem:** Success Fee Base and Percentage are storage fields only.
 - **Impact:** The result is calculated manually and may be omitted or calculated inconsistently.
 - **Source:** [case.json](../law_management/law_management/doctype/case/case.json#L188)
@@ -235,7 +233,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### BILL-006: Contingency Fee Is Not Calculated
 
-- [x] **Status:** Implemented and tested locally under a provisional formula policy; firm approval and cloud verification pending
+- [x] **Status:** Implemented, tested, and deployed under a provisional formula policy; firm approval pending
 - **Problem:** Settlement, percentage, and expense-handling fields do not produce a calculated fee.
 - **Impact:** Finance must determine the calculation order manually.
 - **Source:** [case.json](../law_management/law_management/doctype/case/case.json#L423)
@@ -249,7 +247,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### BILL-007: Invoice-Year Boundary Is a Hard-Coded Gregorian Date
 
-- [x] **Status:** Implemented and tested locally; cloud verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled invoice-boundary verification pending
 - **Problem:** The invoice sequence treats every Gregorian July 8 as Hamle 1 instead of converting the bill date through an Ethiopian calendar rule.
 - **Impact:** The year boundary may be wrong when calendar alignment changes, while invoice numbers are legally significant.
 - **Source:** [legal_bill.py](../law_management/law_management/doctype/legal_bill/legal_bill.py#L40)
@@ -262,7 +260,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### HR-001: Joining-Date Leave Allocations Do Not Roll Over Automatically
 
-- [x] **Status:** Implemented and tested locally; cloud scheduler verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled anniversary scheduler verification pending
 - **Problem:** Entitlement is calculated when a Leave Policy Assignment is created, but the next anniversary assignment/allocation is not generated automatically.
 - **Impact:** Employees can reach an anniversary without a current allocation unless HR acts manually.
 - **Source:** [leave_policy_assignment.py](../law_management/hr/leave_policy_assignment.py#L13)
@@ -291,7 +289,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### IP-010: License and Merger Recordals Do Not Update the Master
 
-- [x] **Status:** Implemented and tested locally; cloud migration/verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled master-update verification pending
 - **Problem:** Update Master handles Assignment, Change of Name, and Change of Address only.
 - **Impact:** Approved License and Merger outcomes require manual master-data changes.
 - **Source:** [ip_case.py](../../ip_management/ip_management/ip_management/doctype/ip_case/ip_case.py#L258)
@@ -300,6 +298,21 @@ The status text records any remaining firm decision or cloud-verification work. 
   - [x] Each supported recordal updates only approved master fields.
   - [x] Old and new values are recorded in history.
   - [x] Unsupported outcomes cannot silently report success.
+
+### IP-011: IP Task Automation Duplicates the IP Case
+
+- [x] **Status:** Retired locally by firm decision and covered by focused email-scheduler tests; deployment pending
+- **Problem:** Automated IP Tasks duplicate dates and responsibility already maintained on the IP Case and previously defaulted to Administrator.
+- **Impact:** Users must maintain two operational records and may update a task without updating the authoritative IP stage date or evidence.
+- **Decision:** Keep the IP Case as the single source of truth and use Case-linked email reminders without generating IP Tasks.
+- **Resolution:** Move the unique 14-day Registration Fee Due and 90-day Trademark Renewal Due intervals into the IP Case email scheduler, retain every existing 7/1/0-day and Office Action email, remove the task scheduler hook and workspace shortcut, and retire the IP Task DocType during migration.
+- **Acceptance criteria:**
+  - [x] Standard IP and unanswered Office Action deadlines retain 7/1/0-day emails.
+  - [x] Unpaid Registration Fee Due receives a 14-day email.
+  - [x] Pending Trademark Renewal Due receives a 90-day email.
+  - [x] Only an enabled System User selected as Case Lead receives the email.
+  - [x] IP Task has no scheduler, workspace, source, or manual link remaining.
+  - [ ] Deploy both app updates and verify each interval with controlled production dates.
 
 ### PAT-003: Patent Filing Validation Is Incomplete
 
@@ -345,7 +358,7 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ### NOTIF-001: Retainer Notifications Do Not Filter Disabled Finance Users
 
-- [x] **Status:** Implemented and tested locally; cloud scheduler/email verification pending
+- [x] **Status:** Implemented, tested, and deployed; controlled scheduler/email verification pending
 - **Problem:** Recipient lookup reads Legal Finance role rows without joining User or checking `enabled = 1`.
 - **Impact:** Notifications may be sent to disabled or obsolete accounts.
 - **Source:** [tasks.py](../law_management/tasks.py#L61)
@@ -354,6 +367,18 @@ The status text records any remaining firm decision or cloud-verification work. 
   - [x] Only enabled intended recipients receive alerts.
   - [x] Duplicate addresses are removed.
   - [x] Tests cover disabled, missing-email, and duplicate-role cases.
+
+### PERM-001: Finance Case Fixture Advertises Write Access
+
+- [x] **Status:** Corrected locally and covered by existing Case permission tests; deployment pending
+- **Problem:** Two Case rows in the Custom DocPerm fixture grant Legal Finance write permission even though the server policy and user manual define Finance Case access as read-only.
+- **Impact:** Server validation blocks the edit, but Role Permission Manager can display misleading access and future permission changes may rely on inconsistent metadata.
+- **Resolution:** Retain Legal Finance read access at both permission levels and remove both write flags. The Case permission controller continues to enforce read-only access for Legal Finance and HR Manager.
+- **Acceptance criteria:**
+  - [x] Legal Finance can read all Cases.
+  - [x] Legal Finance and HR Manager cannot create, edit, or delete Cases.
+  - [x] Legal Partner remains able to create and manage Cases.
+  - [ ] Deploy Law Management and verify the effective Case permissions with a Finance account.
 
 ### INT-001: Outlook Calendar Synchronization Is Not Implemented
 
@@ -416,6 +441,8 @@ The status text records any remaining firm decision or cloud-verification work. 
 
 ## Completion Record
 
+Deployment status reviewed on 8 August 2026: the user confirmed that the previously pushed Law Management and IP Management changes were deployed. Feature-specific controlled production checks remain open where identified above. On 9 August 2026, the firm chose to retire IP Task and consolidate every reminder interval into the IP Case email scheduler; this latest local change awaits deployment.
+
 For every completed item, add:
 
 - pull request or commit;
@@ -438,4 +465,4 @@ For every completed item, add:
 - [ ] IP Manager and IP Staff smoke tests pass.
 - [ ] Invoice PDF, currency, VAT, bank, and numbering are verified.
 - [ ] Email Queue confirms expected recipients and no duplicate notifications.
-- [ ] User manual chapters are updated to remove resolved warnings.
+- [x] User manual chapters are updated to remove resolved warnings.

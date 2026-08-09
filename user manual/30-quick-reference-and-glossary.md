@@ -48,7 +48,8 @@
 
 - Owner/Customer/POA, Case type/source/currency, lead/email, mark/classes.
 - Filing/priority/office action/advertisement/registration evidence and dates.
-- Verify dashboard, tasks, scheduler, and zero-rate Legal Bills.
+- Verify saved source/derived dates, Case Lead email, scheduler intervals, completion suppression, Email Queue, and configured non-zero IP service rates.
+- Keep Patent and other non-automated dates in the firm's approved calendar procedure.
 - Renewal, Recordal, dispute, and the provisional Patent workflow reviewed in Chapters 19-23.
 
 ## Naming Conventions
@@ -69,7 +70,6 @@
 - Active/On Hold/Closed: Case lifecycle.
 - Open/Approved/Rejected: leave decision.
 - Unpaid/Reminder Sent/Escalated/Paid: Legal Bill collection.
-- Open/Completed/Cancelled: IP Task.
 
 ## Glossary
 
@@ -88,7 +88,8 @@
 | KYC/AML/PEP | Client verification, financial-crime risk, and politically exposed person controls. |
 | Recordal | Registered IP ownership/name/address/license/merger change. |
 | POA | Power of Attorney. |
-| IP scheduled reminder | IP Task/email generated from an actual dated stage field by the daily scheduler. |
+| IP scheduled reminder | Internal Case Lead email generated from a saved IP Case stage date on an exact configured trigger day. It is not a client email or calendar event. |
+| User Manual Wiki | Login-protected common staff guidance synchronized from repository Markdown. It is not approved for confidential legal opinions or attachments. |
 
 ## Navigation
 
@@ -97,5 +98,6 @@
 - List Filter: narrow records before export.
 - Timeline: comments, assignments, versions, and audit events.
 - Attachments: supporting files linked to the current record.
+- User Manual: open `/tbest-manual` or use the Legal Desk/IP Management shortcut; login is required.
 
 For detailed steps, return to the [complete table of contents](README.md).

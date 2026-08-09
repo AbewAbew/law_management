@@ -11,10 +11,12 @@
 | Retainer period expiry | 7 days, 1 day, and end date | Case Lead and Users carrying Legal Finance role |
 | Legal Bill reminder | 15 days after Bill Date | Finance Contact |
 | Legal Bill escalation | 30 days after Bill Date | Selected Partner escalation contacts |
-| IP deadline | 7 days, 1 day, and due date | IP Case Lead Email |
+| IP Case deadline | 90 or 14 days for selected stages; otherwise 7 days, 1 day, and due date | Enabled IP Case Lead only |
 | Leave/expense request | On creation | Selected approver and all Department approvers |
 
 Notifications depend on the daily scheduler, enabled Users, correct email fields, and a working outgoing Email Account. Retainer alerts resolve the Case Lead and Legal Finance recipients through enabled System User records, exclude Administrator/Guest, reject blank or invalid email addresses, and remove duplicate addresses.
+
+The complete IP reminder matrix and processing flow are in [Chapter 23](23-ip-deadlines-tasks-and-billing.md). IP deadline emails use exact trigger dates and are not backfilled after a missed scheduler day. Shared Legal Bill reminders also apply to IP-generated bills, but go internally to Finance Contact at 15 days and selected Partner Escalation Contacts at 30 days; they do not email the client automatically.
 
 ## Court Appearances
 
@@ -22,7 +24,7 @@ On the Case, enable Court Appearance Needed and record Court, Court Number, Lega
 
 ## Tasks, ToDos, and Assignments
 
-Use IP Task for IP deadline reminders, Task for broader project work, and Assign/ToDo for a named user's immediate responsibility. On Cases, the Assign dialog is filtered to Case Team Members.
+IP deadline reminders come directly from the IP Case and do not create IP Tasks. Use Task for broader project work and Assign/ToDo only when a named user needs a separately tracked action. On legal Cases, the Assign dialog is filtered to Case Team Members.
 
 Set realistic due dates, a clear subject, responsible User, and completion status. Use **Follow** on records whose updates you need to monitor even when no task is assigned. Do not leave completed tasks Open or delete overdue history.
 
@@ -50,7 +52,7 @@ Do not promise calendar synchronization until one approach is implemented and te
 - [ ] Recipient User/email is enabled and populated.
 - [ ] Scheduler is enabled and workers are online.
 - [ ] Email Queue shows Sent.
-- [ ] Task/status is updated after action.
+- [ ] The source Case date/status and supporting evidence are updated after action.
 - [ ] Critical deadline is also managed under the firm's calendar policy.
 
 [Next: Documents, Search, Reports, and Exports](25-documents-search-and-reports.md)

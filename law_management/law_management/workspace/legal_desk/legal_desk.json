@@ -9,7 +9,7 @@
    "label": "Cases by Status"
   }
  ],
- "content": "[{\"id\":\"cjWUSr67Kg\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Legal Desk</span>\",\"col\":12}},{\"id\":\"djKUMLNLYM\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Cases\",\"col\":3}},{\"id\":\"Yz7Is_zFLh\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Clients\",\"col\":3}},{\"id\":\"ijS6pCBA2z\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Tasks\",\"col\":3}},{\"id\":\"H0p_DW2X6l\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"To Do\",\"col\":3}},{\"id\":\"3TdvJh9dnH\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Apply for Leave\",\"col\":3}},{\"id\":\"2NgJORsHul\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Expenses\",\"col\":3}},{\"id\":\"G-Zi5BZ5CM\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Legal Service Item\",\"col\":3}},{\"id\":\"mjVgwohHg2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Legal Invoices\",\"col\":3}},{\"id\":\"R2DNRfHbWT\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Legal Invoices\",\"col\":12}},{\"id\":\"qtehQP7wWo\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Cases by Status\",\"col\":12}}]",
+ "content": "[{\"id\":\"cjWUSr67Kg\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Legal Desk</span>\",\"col\":12}},{\"id\":\"djKUMLNLYM\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Cases\",\"col\":3}},{\"id\":\"Yz7Is_zFLh\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Clients\",\"col\":3}},{\"id\":\"ijS6pCBA2z\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Tasks\",\"col\":3}},{\"id\":\"H0p_DW2X6l\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"To Do\",\"col\":3}},{\"id\":\"3TdvJh9dnH\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Apply for Leave\",\"col\":3}},{\"id\":\"2NgJORsHul\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Expenses\",\"col\":3}},{\"id\":\"G-Zi5BZ5CM\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Legal Service Item\",\"col\":3}},{\"id\":\"mjVgwohHg2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Legal Invoices\",\"col\":3}},{\"id\":\"userManual\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"User Manual\",\"col\":3}},{\"id\":\"R2DNRfHbWT\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Legal Invoices\",\"col\":12}},{\"id\":\"qtehQP7wWo\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Cases by Status\",\"col\":12}}]",
  "creation": "2025-11-20 19:41:52.671483",
  "custom_blocks": [],
  "docstatus": 0,
@@ -22,7 +22,7 @@
  "is_hidden": 0,
  "label": "Legal Desk",
  "links": [],
- "modified": "2025-12-23 19:45:56.265297",
+ "modified": "2026-08-09 12:15:00.000000",
  "modified_by": "Administrator",
  "module": "Law Management",
  "name": "Legal Desk",
@@ -50,6 +50,12 @@
  ],
  "sequence_id": 2.0,
  "shortcuts": [
+  {
+   "color": "Blue",
+   "label": "User Manual",
+   "type": "URL",
+   "url": "/tbest-manual"
+  },
   {
    "color": "Grey",
    "doc_view": "List",

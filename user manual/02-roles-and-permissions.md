@@ -44,7 +44,7 @@ For Accounts or Finance staff responsible for legal billing. The role can view e
 
 ### IP Manager
 
-For the IP practice lead. It has broad access to IP Cases, IP Tasks, and Patent Applications, including creation and management.
+For the IP practice lead. It has broad access to IP Cases and Patent Applications, including creation and management.
 
 ### IP Staff
 
@@ -91,7 +91,7 @@ Module Profiles keep the Desk focused. They hide modules from navigation; they a
 | IP Manager and IP Staff | IP Management, Contacts, HR self-service; Law Management only when the user also performs legal or billing work |
 | System Manager | All modules needed for administration and support |
 
-The local site currently includes a **Legal** Module Profile. Before relying on a profile in cloud, open it and confirm its selected modules. Create additional firm-specific profiles when needed, such as `TBeST Legal`, `TBeST IP`, `TBeST Finance`, and `TBeST HR`, then test each profile with a non-administrator account.
+Use the reviewed firm-specific Module Profiles, such as `TBeST Legal`, `TBeST IP`, `TBeST Finance`, and `TBeST HR`. A generic **Legal** profile may remain from initial setup; do not assign it without checking its selected modules. Test every profile with a non-administrator account after changing it.
 
 ## 2.5 Case Permissions
 
@@ -118,7 +118,7 @@ Access to a Legal Bill does not mean the user may alter the related Case. Financ
 
 ## 2.7 IP Permissions
 
-| Role | IP Case and IP Task | Patent Application |
+| Role | IP Case | Patent Application |
 |---|---|---|
 | System Manager | Full access | Full access |
 | IP Manager | Create, read, update, and delete | Create, read, update, and delete |

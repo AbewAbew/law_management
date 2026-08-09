@@ -14,6 +14,8 @@
 
 Apply need-to-know access to legal matters, KYC, Employee records, financial data, and IP evidence. Do not export or email more information than required. Protect identity, bank, medical, and beneficial-owner documents.
 
+The private Wiki space is only for the common LPMS user manual. Login protection does not provide role-level or matter-level separation: every authenticated LPMS user can read its pages. Never place client opinions, Case/IP Case evidence, employee records, invoices, credentials, or other restricted material in Wiki. Do not attach confidential files to Wiki Pages because Wiki Page attachments use public-file storage.
+
 ## Least Privilege
 
 Use job roles, Case Team membership, and Module Profiles. Limit System Manager. Review combined roles such as Office Manager (HR Manager + Legal Finance). Remove obsolete roles promptly.
@@ -35,7 +37,7 @@ Monthly or quarterly:
 - duplicate/incomplete Customers and Contacts;
 - Cases without lead/team/rate or with stale status;
 - overdue/open Legal Bills;
-- missing IP emails/deadlines/tasks;
+- missing IP deadline emails or incorrect saved deadline dates;
 - Users without Employees and Employees without Users;
 - elevated roles and document shares;
 - failed Email Queue/background jobs;
@@ -49,6 +51,7 @@ Monthly or quarterly:
 - [ ] Elevated/disabled accounts reviewed.
 - [ ] Audit history preserved.
 - [ ] Exports and email attachments controlled.
+- [ ] Wiki contains only common staff guidance and guest access remains disabled.
 - [ ] Backups and restore tests are current.
 
 [Next: System Manager Operations](28-system-manager-operations.md)

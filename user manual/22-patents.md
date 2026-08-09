@@ -4,7 +4,7 @@
 
 ## Current Workflow Status
 
-Patent naming and controlled status transitions are implemented and tested locally. Cloud migration, a controlled production test, and the firm's confirmation of the provisional transition sequence are still required before official Patent records are entered.
+Patent naming and controlled status transitions are deployed. A controlled production test and the firm's confirmation of the provisional transition sequence are still required before official Patent records are entered.
 
 Only an IP Manager or System Manager can use **Change Status**. Status cannot be edited directly. Every approved transition records the new status, date/time, and acting User in Status History.
 
@@ -51,9 +51,13 @@ Record filing/examination/grant paid flags and the matching Receipt attachments.
 
 Use Court Proceedings & Legal Notes for relevant proceedings. Do not use it as a substitute for required filing attachments.
 
+## Patent Email Reminder Status
+
+Patent dates are calculated and displayed, but the current custom scheduler does not send Patent Application reminder emails. This includes Priority Deadline, Correction Deadline, Expiration Date, Annuity Start Date, and Patent Renewal row Due Dates. These dates must remain in the firm's approved calendar and review procedure. Do not assume that entering a Patent date creates an email, assignment, IP Task, or Outlook event. See [Chapter 23](23-ip-deadlines-tasks-and-billing.md) for the IP Case dates that are automated.
+
 ## Patent Checklist
 
-- [ ] System Manager confirmed naming and status workflow work in cloud.
+- [ ] System Manager completed a controlled cloud test of naming and every approved status action.
 - [ ] The firm confirmed or revised the provisional transition sequence.
 - [ ] Application type, title, client, agent, and filing date are correct.
 - [ ] Applicants/inventors and priority evidence are complete.
@@ -61,6 +65,7 @@ Use Court Proceedings & Legal Notes for relevant proceedings. Do not use it as a
 - [ ] Examination, publication, grant, duration, and expiration reviewed.
 - [ ] Status History identifies every transition, date/time, and acting User.
 - [ ] Fees, receipts, annuity date, and renewal rows updated.
+- [ ] Every Patent deadline is also recorded under the firm's calendar and supervision procedure.
 - [ ] Legal notes and decisions preserved.
 
-[Next: IP Deadlines, Tasks, Notifications, and Billing](23-ip-deadlines-tasks-and-billing.md)
+[Next: IP Deadlines, Notifications, and Billing](23-ip-deadlines-tasks-and-billing.md)

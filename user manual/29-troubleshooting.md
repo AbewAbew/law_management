@@ -31,7 +31,7 @@ Capture the full route, error message, user, role, and time. Do not test by gran
 - Hourly invoice rejects ETB: automated staff rates are USD; set Case Currency USD.
 - No hourly logs found: inspect dates and Invoiced flags.
 - Retainer excess missing: check log dates within period, hours over allocation, team membership/rates, save Case.
-- Duplicate retainer/milestone risk: search existing Legal Bills; no automatic duplicate block.
+- Duplicate retainer/milestone message: open the existing linked Legal Bill; delete/reissue a draft only under the documented control, and never edit or delete an issued bill.
 - Customer details blank: set Customer primary Contact/Address and valid email.
 - Wrong bank account: verify Receiving Bank and USD/ETB; do not fill unknown Sinqee SWIFT/branch.
 - Paid bill cannot edit: Paid is intentionally read-only; use controlled correction/reissue.
@@ -48,11 +48,15 @@ Capture the full route, error message, user, role, and time. Do not test by gran
 ## IP
 
 - Deadline absent: required source date/checkbox missing; save and refresh; verify formula independently.
-- Reminder absent: Case Lead Email blank, scheduler disabled, date not exactly 7/1/0 days away, Email Queue failure.
 - Trademark Owner has no payer: link/create Customer on Trademark Owner.
-- IP bill has zero rates: expected current default; Finance must enter approved amounts.
+- IP invoice creation reports a missing/zero rate: configure the approved Standard Rate on every required Legal Service Item, then retry.
 - Renewal invoice button wrong/missing: confirm both apps were migrated/built and the User is IP Manager or System Manager; then clear cache and reload.
-- IP tasks fail: inspect scheduler log for missing `firm_name` query defect.
+- IP Case Lead or client expected an email: only the enabled System User selected as Case Lead receives IP deadline email; Firm Email, payer Customer, Finance, and other IP staff are not copied.
+- IP reminder absent: save the source date, verify the derived target date and applicable 90/14/7/1/0-day interval in [Chapter 23](23-ip-deadlines-tasks-and-billing.md), confirm the Case is not Cancelled, validate Case Lead User/email, inspect scheduler health and Email Queue, and confirm the stage has not already been completed.
+- Scheduler was down on an IP trigger date: exact-day IP reminders are not backfilled; apply the firm's calendar/escalation procedure and do not change evidence dates merely to force an email.
+- Duplicate IP reminder expected: the same Case and subject are queued at most once per day; 7-day, 1-day, and due-date emails are intentionally separate messages.
+- Patent reminder absent: Patent dates currently have no custom automated email; monitor them through the firm's approved calendar procedure.
+- IP invoice collection email absent: check Bill Date, Status, Finance Contact at 15-29 days, Partner Escalation Contacts at 30 or more days, outgoing email, and Email Queue. The client is not emailed automatically.
 - Patent cannot advance: save pending field changes, confirm the required stage date/files, confirm the User has IP Manager or System Manager, and verify the transition is allowed from the current status.
 
 ## When Reporting a Problem

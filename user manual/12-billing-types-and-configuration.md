@@ -41,7 +41,7 @@ Select **Success Fee?**, then enter Success Fee Base and Success Fee Percentage.
 
 Under the provisional control policy, only a Legal Partner or System Manager may select **Success Condition Confirmed**. Saving records the confirming User and date/time. After confirmation, an authorized billing user uses **Billing > Create Success Fee Invoice**. LPMS creates a separate draft Legal Bill with the calculation in the description, links it to the Case, and blocks a second active Success Fee invoice. Deleting the generated draft clears the invoice link but retains the confirmation audit so it can be reissued.
 
-The separate-invoice approach avoids changing an existing Fixed Fee or milestone invoice. The firm should confirm whether Partner-only confirmation and mandatory separate invoicing match its engagement and approval practice before cloud production use.
+The separate-invoice approach avoids changing an existing Fixed Fee or milestone invoice. The behavior is deployed under a provisional control policy; the firm must still confirm whether Partner-only confirmation and mandatory separate invoicing match its engagement and approval practice.
 
 ## Retainer
 
@@ -101,6 +101,6 @@ Changing billing type after time logs, schedules, milestones, or invoices exist 
 - [ ] Payment fields and instructions are complete.
 - [ ] Team roles/rates or fixed/retainer/contingency terms are verified.
 - [ ] Retainer schedule or milestone total reconciles to the agreement.
-- [ ] Manual calculations required for success/contingency fees are documented.
+- [ ] Calculated success/contingency breakdown and supporting evidence are reviewed; the provisional policy has firm approval.
 
 [Next: Time Logs and Timesheets](13-time-logs-and-timesheets.md)

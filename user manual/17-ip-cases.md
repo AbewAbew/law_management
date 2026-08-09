@@ -25,11 +25,11 @@ Trademark details include name/mark, type, representation, classes, goods/servic
 
 Use the Initiation Documents table rather than deprecated single attachment fields. Select Document Type, attach the file, and add a description. Verify a fetched General POA belongs to the correct owner and is not expired.
 
-## Status, History, Tasks, and Dashboard
+## Status, History, Reminders, and Dashboard
 
 The server derives Case Status and deadline fields from the saved stage data; the browser provides immediate form feedback using the same rules. A real status change adds one durable Status History row identifying the acting User and date/time. The dashboard shows future priority, opposition, registration, non-use, renewal, and office-action deadlines.
 
-The retired IP Workflow Rule system does not create tasks. Daily scheduler jobs create reminder tasks and emails from the actual stored stage dates.
+The retired IP Workflow Rule and IP Task systems are not used. The daily scheduler sends Case-linked deadline emails from the actual stored stage dates, so the IP Case remains the single operational record. See [Chapter 23](23-ip-deadlines-tasks-and-billing.md) for every trigger date, interval, recipient rule, completion suppression, and Email Queue step.
 
 ## Billing
 
@@ -43,7 +43,7 @@ Stage buttons create one draft Legal Bill per IP Case and billing stage. The pay
 - [ ] Trademark details/classes are complete.
 - [ ] Initiation documents and POA attached.
 - [ ] Status and deadline dashboard reviewed after save.
-- [ ] Scheduled tasks and status history verified.
+- [ ] Scheduled emails and status history verified.
 - [ ] Any Legal Bill has non-zero approved rates before issue.
 
 [Next: New Trademark Workflow](18-new-trademark-workflow.md)
