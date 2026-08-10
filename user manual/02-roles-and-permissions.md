@@ -101,14 +101,14 @@ The application enforces the following model:
 |---|---:|---|---|---:|
 | System Manager | Yes | All | Yes | Yes |
 | Legal Partner | Yes | All | Yes | Yes |
-| Legal Associate | No | Team membership only | Team membership only | No |
-| Legal Paralegal | No | Team membership only | Team membership only | No |
+| Legal Associate | No | Team membership only | Assigned Case fields and own Time Logs; not Team Members | No |
+| Legal Paralegal | No | Team membership only | Assigned Case fields and own Time Logs; not Team Members | No |
 | Legal Finance | No | All, read-only | No | Yes |
 | HR Manager | No | All, read-only | No | Yes |
 
 The **Case Lead** field accepts enabled users with Legal Partner or Legal Associate roles. Case Lead is not a substitute for adding the person to the Case Team when team-member access or time logging is required.
 
-Associates and paralegals must be in the Case Team Members table to see and update a Case. Only Case Team Members can log time on that Case.
+Associates and paralegals must be in the Case Team Members table to see and update a Case. Only Case Team Members can log time on that Case. Only Legal Partners, System Managers, and the built-in Administrator can add, remove, or edit Case Team Members and their billing rates.
 
 ## 2.6 Legal Bill Permissions
 

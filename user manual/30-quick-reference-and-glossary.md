@@ -32,7 +32,7 @@
 ### Client and Case
 
 - Duplicate/KYC check, primary Contact/Address, payer/tax/currency.
-- Partner creates Case; lead, team, rates, billing terms, court dates, documents.
+- Partner creates Case and controls its team and rates; staff maintain permitted Case details, time logs, court dates, and documents.
 - Associates gain access/time logging through Team Members.
 
 ### Billing

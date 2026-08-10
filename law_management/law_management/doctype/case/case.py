@@ -26,6 +26,7 @@ CASE_LEAD_ROLES = ("Legal Partner", "Legal Associate")
 LEGAL_TEAM_ROLES = ("Legal Partner", "Legal Associate", "Legal Paralegal")
 CASE_INVOICE_ROLES = {"HR Manager", "Legal Finance", "Legal Partner", "System Manager"}
 CASE_READ_ONLY_ROLES = {"HR Manager", "Legal Finance"}
+CASE_TEAM_MANAGEMENT_ROLES = {"Legal Partner", "System Manager"}
 FIXED_FEE_APPROVAL_ROLES = {"Legal Partner", "System Manager"}
 EXCLUDED_USER_LINKS = ("Administrator", "Guest")
 LEGAL_DEPARTMENT_NAME = "Legal"
@@ -167,6 +168,31 @@ def _get_invalid_time_log_users(team_members, time_logs):
 			for log in (time_logs or [])
 			if _get_row_value(log, "user") and _get_row_value(log, "user") not in team_users
 		}
+	)
+
+
+def _get_case_team_signature(team_members):
+	return sorted(
+		(
+			_get_row_value(member, "user") or "",
+			_get_row_value(member, "role") or "",
+			flt(_get_row_value(member, "billing_rate")),
+		)
+		for member in (team_members or [])
+	)
+
+
+def _validate_case_team_changes(previous_members, current_members, user=None):
+	if _get_case_team_signature(previous_members) == _get_case_team_signature(current_members):
+		return
+
+	user = user or frappe.session.user
+	if user == "Administrator" or CASE_TEAM_MANAGEMENT_ROLES.intersection(frappe.get_roles(user)):
+		return
+
+	frappe.throw(
+		"Only Legal Partners and System Managers can add, remove, or edit Case Team Members.",
+		frappe.PermissionError,
 	)
 
 
@@ -450,6 +476,7 @@ class Case(Document):
 		self.currency = _get_document_currency(self)
 
 		self.set_child_table_currencies()
+		self.validate_team_member_changes()
 		self.validate_case_lead()
 		self.validate_time_log_users()
 		_ensure_time_log_activity_types(self.time_logs)
@@ -484,6 +511,16 @@ class Case(Document):
 
 		if self.billing_type == "Retainer":
 			self.update_retainer_hours_from_logs()
+
+	def validate_team_member_changes(self):
+		if self.is_new():
+			return
+
+		previous = self.get_doc_before_save()
+		if not previous:
+			return
+
+		_validate_case_team_changes(previous.team_members, self.team_members)
 
 	def validate_time_log_users(self):
 		invalid_users = _get_invalid_time_log_users(self.team_members, self.time_logs)

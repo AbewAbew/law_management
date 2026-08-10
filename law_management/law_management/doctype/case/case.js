@@ -8,6 +8,7 @@ const STANDARD_BILLING_RATES_USD = {
     "Junior Associate": 150
 };
 const CASE_INVOICE_ROLES = ["HR Manager", "Legal Finance", "Legal Partner", "System Manager"];
+const CASE_TEAM_MANAGEMENT_ROLES = ["Legal Partner", "System Manager"];
 
 frappe.ui.form.on("Case", {
     setup(frm) {
@@ -56,7 +57,9 @@ frappe.ui.form.on("Case", {
             };
         });
 
-        if (frm.has_perm("write")) {
+        configure_team_member_permissions(frm);
+
+        if (frm.has_perm("write") && can_manage_case_team()) {
             setup_team_member_grid_buttons(frm);
         }
 
@@ -445,6 +448,25 @@ function is_fixed_fee_billing_type(frm) {
 
 function can_create_case_invoice() {
     return CASE_INVOICE_ROLES.some(role => frappe.user_roles.includes(role));
+}
+
+function can_manage_case_team() {
+    return frappe.session.user === "Administrator"
+        || CASE_TEAM_MANAGEMENT_ROLES.some(role => frappe.user_roles.includes(role));
+}
+
+function configure_team_member_permissions(frm) {
+    const can_manage = can_manage_case_team();
+    const team_grid = frm.fields_dict.team_members && frm.fields_dict.team_members.grid;
+
+    frm.set_df_property("team_members", "read_only", can_manage ? 0 : 1);
+    if (!team_grid) {
+        return;
+    }
+
+    team_grid.cannot_add_rows = !can_manage;
+    team_grid.cannot_delete_rows = !can_manage;
+    frm.refresh_field("team_members");
 }
 
 function update_success_fee_amount(frm) {

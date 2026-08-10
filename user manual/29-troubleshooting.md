@@ -19,6 +19,7 @@ Capture the full route, error message, user, role, and time. Do not test by gran
 
 - Cannot see Case: associate/paralegal must be in Team Members; Finance/HR are read-only all-Case roles.
 - Cannot create Case: only Legal Partner/System Manager.
+- Cannot change Team Members or rates: only Legal Partner/System Manager/Administrator; ask an authorized user to update the team.
 - Cannot add Time Log: current User must be in Team Members.
 - Activity Type absent: type a new value and save; verify Activity Type create permission and migration/cache.
 - Missing billing rate: review Team Member role/custom rate.

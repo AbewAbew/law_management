@@ -375,15 +375,14 @@ Chapter file: [12-billing-types-and-configuration.md](12-billing-types-and-confi
 3. Standard team billing rates in USD
 4. Payment Terms
 5. Billing Frequency
-6. Payment Method and payment instructions
-7. Bank Transfer, Check, Cash, and mobile payment details
-8. When to create Legal Service Items
-9. **Hourly billing**
+6. Payment and bank details on the Legal Bill
+7. When to create Legal Service Items
+8. **Hourly billing**
    - Staff-specific hourly rates
    - Minimum billing increment
    - Timekeeper grouping
    - Billing-period selection
-10. **Fixed Fee billing**
+9. **Fixed Fee billing**
     - Total Fee
     - Upfront payment
     - Completion payment
@@ -392,7 +391,7 @@ Chapter file: [12-billing-types-and-configuration.md](12-billing-types-and-confi
     - Success Fee checkbox
     - Success Fee Base
     - Success Fee Percentage
-11. **Retainer billing**
+10. **Retainer billing**
     - Full Payment
     - Duration
     - Total included hours
@@ -401,14 +400,14 @@ Chapter file: [12-billing-types-and-configuration.md](12-billing-types-and-confi
     - Generating the Retainer Schedule
     - Allocated hours by period
     - Excess hours and excess fees
-12. **Contingency billing**
+11. **Contingency billing**
     - Percentage of Recovery
     - Settlement Amount
     - Expense Handling
     - Lawyer-advanced and client-paid expenses
-13. Changing the billing type before work begins
-14. Risks of changing billing after invoices or time logs exist
-15. Billing configuration checklist
+12. Changing the billing type before work begins
+13. Risks of changing billing after invoices or time logs exist
+14. Billing configuration checklist
 
 ### 13. [Time Logs, Activity Types, Rates, and Timesheet Exports](13-time-logs-and-timesheets.md)
 

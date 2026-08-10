@@ -4,7 +4,7 @@
 
 ## Access Rules
 
-Only Legal Partners and System Managers can create Cases. Partners see and manage all Cases. Legal Finance and HR Manager see all Cases read-only and can create invoices. Associates and paralegals see and edit only Cases where they are Case Team Members.
+Only Legal Partners and System Managers can create Cases. Partners see and manage all Cases. Legal Finance and HR Manager see all Cases read-only and can create invoices. Associates and paralegals see and edit only Cases where they are Case Team Members, but they cannot change the Team Members table.
 
 ## Create a Case
 
@@ -23,6 +23,8 @@ Only Legal Partners and System Managers can create Cases. Partners see and manag
 Statuses are Draft, Pending Activation, Active, On Hold, and Closed. Use Active only when work is authorized. On Hold and Closed do not automatically cancel tasks, deadlines, or invoices; review them separately.
 
 ## Team Members
+
+Only a Legal Partner, System Manager, or the built-in Administrator can add, remove, or edit Case Team Members. This restriction covers the selected User, Case role, and hourly billing rate. Associates and paralegals can view the team but cannot remove themselves or other members.
 
 Add each working lawyer with one Case role: Partner, Senior Associate, Associate, or Junior Associate. Finance is available as a table role, but legal team filtering normally offers users with legal roles.
 
@@ -47,7 +49,7 @@ Daily reminders are sent seven days before, one day before, and on the date to t
 - Correct factual fields while preserving comments and history.
 - Do not remove invoiced time logs.
 - Before On Hold or Closed, review court dates, tasks, unbilled time, retainers, and unpaid Legal Bills.
-- Remove team access when no longer justified, but do not erase historical billing records.
+- Ask a Legal Partner or System Manager to remove team access when it is no longer justified. Do not erase historical billing records.
 
 ## Case Checklist
 

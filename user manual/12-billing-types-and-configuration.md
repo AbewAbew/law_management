@@ -13,16 +13,16 @@
 
 Select the Case currency before entering amounts. USD is default; ETB is supported for Case, milestones, retainers, and Legal Bills. Automated hourly invoices are currently restricted to USD because team rates are configured in USD.
 
-## Common Payment Fields
+## Payment and Bank Details
 
-Configure Payment Terms, Billing Frequency, Payment Method, bank/mobile details, Payment Instructions, and Additional Notes. The Legal Bill currently calculates Due Date as Bill Date plus 15 days regardless of the Case Payment Terms, so Finance must review contractual terms before sending.
+Cases contain the contractual billing configuration but do not store payment method, bank account, payment instructions, or general payment notes. Finance selects the receiving bank on the Legal Bill, where the matching USD or ETB account and available wire-transfer details are populated for the invoice. The Legal Bill currently calculates Due Date as Bill Date plus 15 days regardless of the Case Payment Terms, so Finance must review contractual terms before sending.
 
 ## Hourly
 
 1. Add every timekeeper to Team Members.
 2. Confirm role and Hourly Billing Rate (USD).
 3. Set Minimum Billing Increment in minutes.
-4. Select Payment Terms, Billing Frequency, and Payment Method.
+4. Select Payment Terms and Billing Frequency.
 5. Keep Case Currency USD for automated hourly invoicing.
 
 Each time log is rounded upward to the next increment. For a 15-minute increment, 16 minutes becomes 30 billable minutes. Zero/negative time is not billed.
@@ -51,8 +51,7 @@ Enter:
 - Duration in years;
 - Total included Hours;
 - Payment Frequency: Monthly, Quarterly, Semi-Annually, or Annually;
-- Payment Start Date;
-- payment method and instructions.
+- Payment Start Date.
 
 Generate Schedule divides total payment and hours equally across periods and calculates Payment End Date. Changing amount, duration, frequency, hours, or start date can regenerate and replace the schedule. Do not change these fields after time or invoices exist without a controlled review.
 
@@ -60,7 +59,7 @@ Excess time is valued using the timekeeper's Team Member rate. Since those rates
 
 ## Contingency
 
-Enter Percentage of Recovery, Settlement Amount when known, Expense Handling, Approved Case Expenses, payment method, and notes. An open Case may be saved before a final Settlement Amount exists, but it cannot be confirmed or invoiced until the amount is greater than zero.
+Enter Percentage of Recovery, Settlement Amount when known, Expense Handling, and Approved Case Expenses. An open Case may be saved before a final Settlement Amount exists, but it cannot be confirmed or invoiced until the amount is greater than zero.
 
 - Client Pays Expenses Upfront;
 - Deducted from Settlement (Before Fee);

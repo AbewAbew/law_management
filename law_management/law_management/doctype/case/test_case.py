@@ -140,3 +140,62 @@ class TestCase(unittest.TestCase):
 		):
 			with self.assertRaises(case_controller.frappe.PermissionError):
 				case_controller._check_case_invoice_permission(case, "associate@example.com")
+
+	def test_unchanged_case_team_is_allowed_for_associate(self):
+		previous = [frappe._dict(user="associate@example.com", role="Associate", billing_rate=200)]
+		current = [frappe._dict(user="associate@example.com", role="Associate", billing_rate="200")]
+
+		with patch.object(case_controller.frappe, "get_roles") as get_roles:
+			case_controller._validate_case_team_changes(
+				previous,
+				current,
+				"associate@example.com",
+			)
+
+		get_roles.assert_not_called()
+
+	def test_associate_cannot_add_remove_or_edit_case_team_members(self):
+		original = [frappe._dict(user="associate@example.com", role="Associate", billing_rate=200)]
+		changes = {
+			"add": [
+				*original,
+				frappe._dict(user="junior@example.com", role="Junior Associate", billing_rate=150),
+			],
+			"remove": [],
+			"role": [frappe._dict(user="associate@example.com", role="Senior Associate", billing_rate=200)],
+			"rate": [frappe._dict(user="associate@example.com", role="Associate", billing_rate=230)],
+		}
+
+		for change_type, changed_team in changes.items():
+			with self.subTest(change_type=change_type):
+				with (
+					patch.object(
+						case_controller.frappe,
+						"get_roles",
+						return_value=["Legal Associate"],
+					),
+					patch.object(
+						case_controller.frappe,
+						"throw",
+						side_effect=case_controller.frappe.PermissionError,
+					),
+				):
+					with self.assertRaises(case_controller.frappe.PermissionError):
+						case_controller._validate_case_team_changes(
+							original,
+							changed_team,
+							"associate@example.com",
+						)
+
+	def test_partner_system_manager_and_administrator_can_change_case_team(self):
+		previous = [frappe._dict(user="associate@example.com", role="Associate", billing_rate=200)]
+		current = []
+
+		for user, roles in (
+			("partner@example.com", ["Legal Partner"]),
+			("manager@example.com", ["System Manager"]),
+			("Administrator", []),
+		):
+			with self.subTest(user=user):
+				with patch.object(case_controller.frappe, "get_roles", return_value=roles):
+					case_controller._validate_case_team_changes(previous, current, user)
