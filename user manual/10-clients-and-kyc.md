@@ -2,6 +2,8 @@
 
 This chapter covers Customer, Contact, Address, and TBeST KYC data.
 
+Legal Partners and Legal Associates can create and edit Customers. Legal Finance can also create and edit Customer profiles for billing administration, but cannot delete Customers or change the Customer Group and Territory master lists. Access to Contact and Address records is controlled separately by the user's other assigned roles.
+
 [Back to the table of contents](README.md) | [Clients](https://lpms.tbestlaw.com/app/customer/) | [Contacts](https://lpms.tbestlaw.com/app/contact/) | [Addresses](https://lpms.tbestlaw.com/app/address/)
 
 ## Customer, Contact, and Address

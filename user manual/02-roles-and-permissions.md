@@ -40,7 +40,7 @@ For paralegal staff if the firm hires them. TBeST currently has no paralegal, so
 
 ### Legal Finance
 
-For Accounts or Finance staff responsible for legal billing. The role can view every Case, but the Case itself is read-only. It can create and edit Legal Bills and use the Case invoice actions. Case content access is provided only to support billing.
+For Accounts or Finance staff responsible for legal billing. The role can create and edit Customer profiles, view every Case while the Case itself remains read-only, create and edit Legal Bills, and use the Case invoice actions. It cannot delete Customers. Case content access is provided only to support billing.
 
 ### IP Manager
 
