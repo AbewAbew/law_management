@@ -40,7 +40,7 @@ For paralegal staff if the firm hires them. TBeST currently has no paralegal, so
 
 ### Legal Finance
 
-For Accounts or Finance staff responsible for legal billing. The role can create and edit Customer profiles, view every Case while the Case itself remains read-only, create and edit Legal Bills, and use the Case invoice actions. It cannot delete Customers. Case content access is provided only to support billing.
+For Accounts or Finance staff responsible for legal billing. The role can create and edit Customer profiles, create new Cases (client, billing terms, Case Lead), view every Case while saved Cases remain read-only, create and edit Legal Bills, and use the Case invoice actions. It cannot delete Customers. Case content access is provided only to support billing.
 
 ### IP Manager
 
@@ -103,7 +103,7 @@ The application enforces the following model:
 | Legal Partner | Yes | All | Yes | Yes |
 | Legal Associate | No | Team membership only | Assigned Case fields and own Time Logs; not Team Members | No |
 | Legal Paralegal | No | Team membership only | Assigned Case fields and own Time Logs; not Team Members | No |
-| Legal Finance | No | All, read-only | No | Yes |
+| Legal Finance | Yes | All, read-only | No (only while creating) | Yes |
 | HR Manager | No | All, read-only | No | Yes |
 
 The **Case Lead** field accepts enabled users with Legal Partner or Legal Associate roles. Case Lead is not a substitute for adding the person to the Case Team when team-member access or time logging is required.

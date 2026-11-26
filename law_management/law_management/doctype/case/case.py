@@ -26,6 +26,7 @@ CASE_LEAD_ROLES = ("Legal Partner", "Legal Associate")
 LEGAL_TEAM_ROLES = ("Legal Partner", "Legal Associate", "Legal Paralegal")
 CASE_INVOICE_ROLES = {"HR Manager", "Legal Finance", "Legal Partner", "System Manager"}
 CASE_READ_ONLY_ROLES = {"HR Manager", "Legal Finance"}
+CASE_CREATE_ONLY_ROLES = {"Legal Finance"}
 CASE_TEAM_MANAGEMENT_ROLES = {"Legal Partner", "System Manager"}
 FIXED_FEE_APPROVAL_ROLES = {"Legal Partner", "System Manager"}
 EXCLUDED_USER_LINKS = ("Administrator", "Guest")
@@ -1675,7 +1676,11 @@ def has_permission(doc, ptype="read", user=None, debug=False):
 	if "Legal Partner" in roles or "System Manager" in roles:
 		return True
 
-	# 2. Finance and HR Managers can view all Cases but cannot create, edit, or delete them.
+	# 2. Legal Finance can open new Cases (client, billing terms, lead) but, like
+	# HR Managers, can only read them once saved. Partners take over from there.
+	if CASE_CREATE_ONLY_ROLES.intersection(roles) and doc.is_new():
+		return ptype in ("create", "read", "write")
+
 	if CASE_READ_ONLY_ROLES.intersection(roles):
 		return ptype == "read" and not doc.is_new()
 

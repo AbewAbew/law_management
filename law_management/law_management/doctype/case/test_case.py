@@ -74,6 +74,38 @@ class TestCase(unittest.TestCase):
 		with patch.object(case_controller.frappe, "get_roles", return_value=["Legal Partner"]):
 			self.assertTrue(case_controller.has_permission(doc, user="partner@example.com"))
 
+	def test_legal_finance_can_create_case(self):
+		doc = Mock()
+		doc.is_new.return_value = True
+
+		with patch.object(case_controller.frappe, "get_roles", return_value=["Legal Finance"]):
+			for ptype in ("create", "read", "write"):
+				with self.subTest(ptype=ptype):
+					self.assertTrue(
+						case_controller.has_permission(doc, ptype=ptype, user="finance@example.com")
+					)
+			self.assertFalse(
+				case_controller.has_permission(doc, ptype="delete", user="finance@example.com")
+			)
+
+	def test_hr_manager_cannot_create_case(self):
+		doc = Mock()
+		doc.is_new.return_value = True
+
+		with patch.object(case_controller.frappe, "get_roles", return_value=["HR Manager"]):
+			self.assertFalse(
+				case_controller.has_permission(doc, ptype="create", user="hr@example.com")
+			)
+
+	def test_legal_finance_cannot_delete_existing_case(self):
+		doc = Mock()
+		doc.is_new.return_value = False
+
+		with patch.object(case_controller.frappe, "get_roles", return_value=["Legal Finance"]):
+			self.assertFalse(
+				case_controller.has_permission(doc, ptype="delete", user="finance@example.com")
+			)
+
 	def test_finance_roles_can_read_existing_case(self):
 		for role in ("Legal Finance", "HR Manager"):
 			with self.subTest(role=role):

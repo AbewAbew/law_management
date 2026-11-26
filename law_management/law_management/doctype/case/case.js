@@ -9,6 +9,8 @@ const STANDARD_BILLING_RATES_USD = {
 };
 const CASE_INVOICE_ROLES = ["HR Manager", "Legal Finance", "Legal Partner", "System Manager"];
 const CASE_TEAM_MANAGEMENT_ROLES = ["Legal Partner", "System Manager"];
+// Roles that may create a Case but only read it once saved (mirrors case.py).
+const CASE_CREATE_ONLY_ROLES = ["Legal Finance"];
 
 frappe.ui.form.on("Case", {
     setup(frm) {
@@ -58,8 +60,10 @@ frappe.ui.form.on("Case", {
         });
 
         configure_team_member_permissions(frm);
+        lock_case_for_create_only_users(frm);
+        const can_edit_case = frm.has_perm("write") && !is_case_create_only_user();
 
-        if (frm.has_perm("write") && can_manage_case_team()) {
+        if (can_edit_case && can_manage_case_team()) {
             setup_team_member_grid_buttons(frm);
         }
 
@@ -67,7 +71,7 @@ frappe.ui.form.on("Case", {
         frm.fields_dict['time_logs'].grid.update_docfield_property('user', 'read_only', 1);
 
         // Retainer Schedule Generation Button
-        if (frm.has_perm("write") && frm.doc.billing_type === "Retainer") {
+        if ((frm.is_new() || can_edit_case) && frm.doc.billing_type === "Retainer") {
             frm.fields_dict['generate_retainer_schedule_btn'].$wrapper.find('button').off("click").on('click', () => {
                 frm.call({
                     method: "generate_retainer_schedule",
@@ -453,6 +457,25 @@ function can_create_case_invoice() {
 function can_manage_case_team() {
     return frappe.session.user === "Administrator"
         || CASE_TEAM_MANAGEMENT_ROLES.some(role => frappe.user_roles.includes(role));
+}
+
+function is_case_create_only_user() {
+    if (frappe.session.user === "Administrator") {
+        return false;
+    }
+    const roles = frappe.user_roles;
+    const has_edit_role = ["Legal Partner", "System Manager", "Legal Associate", "Legal Paralegal"]
+        .some(role => roles.includes(role));
+    return !has_edit_role && CASE_CREATE_ONLY_ROLES.some(role => roles.includes(role));
+}
+
+function lock_case_for_create_only_users(frm) {
+    // Finance can fill in a new Case, but saved Cases are read-only for them.
+    if (frm.is_new() || !is_case_create_only_user()) {
+        return;
+    }
+    frm.disable_form();
+    frm.set_intro(__("This Case is read-only for Finance. Ask a Legal Partner to make changes."), "blue");
 }
 
 function configure_team_member_permissions(frm) {

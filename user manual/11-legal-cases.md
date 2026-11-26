@@ -4,7 +4,7 @@
 
 ## Access Rules
 
-Only Legal Partners and System Managers can create Cases. Partners see and manage all Cases. Legal Finance and HR Manager see all Cases read-only and can create invoices. Associates and paralegals see and edit only Cases where they are Case Team Members, but they cannot change the Team Members table.
+Legal Partners, System Managers, and Legal Finance can create Cases. Partners see and manage all Cases. Legal Finance can open a new Case (client, billing terms, Case Lead) but, once it is saved, sees it read-only like HR Manager; both can create invoices. Associates and paralegals see and edit only Cases where they are Case Team Members, but they cannot change the Team Members table.
 
 ## Create a Case
 
