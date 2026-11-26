@@ -211,16 +211,71 @@ def _user_has_role(user, role):
 
 
 def _get_escalation_contact_users(escalation_contact):
-	if not escalation_contact:
+	return _get_contact_table_users(escalation_contact)
+
+
+def _get_contact_table_users(contact_rows):
+	if not contact_rows:
 		return []
 
-	if isinstance(escalation_contact, str):
-		return [escalation_contact]
+	if isinstance(contact_rows, str):
+		return [contact_rows]
 
 	users = []
-	for row in escalation_contact:
+	for row in contact_rows:
 		user = _get_row_value(row, "user")
 		if user and user not in users:
+			users.append(user)
+
+	return users
+
+
+def _get_finance_reminder_recipients(finance_contact=None):
+	# The Finance Contacts listed on the bill are exactly who gets the 15-day reminder.
+	users = [
+		user for user in _get_contact_table_users(finance_contact) if user not in EXCLUDED_USER_LINKS
+	]
+	if not users:
+		return []
+
+	emails = frappe.get_all(
+		"User",
+		filters={"name": ["in", users], "enabled": 1},
+		pluck="email",
+	)
+	return sorted({email for email in emails if email})
+
+
+def _get_legal_finance_role_users():
+	has_role = frappe.qb.DocType("Has Role")
+	user = frappe.qb.DocType("User")
+
+	rows = (
+		frappe.qb.from_(has_role)
+		.join(user)
+		.on(has_role.parent == user.name)
+		.select(user.name)
+		.distinct()
+		.where(
+			(has_role.role == "Legal Finance")
+			& (has_role.parenttype == "User")
+			& (user.enabled == 1)
+			& (user.name.notin(EXCLUDED_USER_LINKS))
+		)
+		.orderby(user.name)
+	).run()
+	return [row[0] for row in rows]
+
+
+def get_default_finance_contact_users():
+	"""Accounts department users first, then every enabled Legal Finance user."""
+	users = []
+	for row in _get_accounts_department_user_rows(page_len=500):
+		if row[0] not in users:
+			users.append(row[0])
+
+	for user in _get_legal_finance_role_users():
+		if user not in users:
 			users.append(user)
 
 	return users
@@ -251,6 +306,7 @@ class LegalBill(Document):
 		self.set_wire_transfer_details()
 		self.validate_billing_source()
 		self.validate_escalation_contact()
+		self.validate_finance_contacts()
 		self.calculate_due_date()
 		self.set_item_currency_and_totals()
 
@@ -261,9 +317,8 @@ class LegalBill(Document):
 
 	def before_insert(self):
 		if not self.finance_contact:
-			finance_user = get_accounts_department_finance_user()
-			if finance_user:
-				self.finance_contact = finance_user
+			for user in get_default_finance_contact_users():
+				self.append("finance_contact", {"user": user})
 
 	def on_trash(self):
 		frappe.db.sql(
@@ -413,6 +468,15 @@ class LegalBill(Document):
 		self.grand_total = flt(self.subtotal + self.vat_amount, 2)
 		self.in_words = money_in_words(self.grand_total, self.currency)
 
+	def validate_finance_contacts(self):
+		invalid_users = [
+			user for user in _get_contact_table_users(self.finance_contact) if not _is_enabled_user(user)
+		]
+		if invalid_users:
+			frappe.throw(
+				"Finance Contacts must only contain enabled users: {}".format(", ".join(invalid_users))
+			)
+
 	def validate_escalation_contact(self):
 		escalation_users = _get_escalation_contact_users(self.escalation_contact)
 		if not escalation_users:
@@ -461,22 +525,24 @@ class LegalBill(Document):
 			self.send_reminder_email()
 
 	def send_reminder_email(self):
-		# Logic to send email to Finance Contact to forward to client
-		if self.finance_contact:
-			finance_email = frappe.db.get_value("User", self.finance_contact, "email")
-			if finance_email:
-				sender = frappe.db.get_value("Email Account", {"default_outgoing": 1}, "email_id")
-				frappe.sendmail(
-					recipients=[finance_email],
-					sender=sender,
-					subject=f"[Action Required] Invoice {self.name}: 15-Day Client Reminder",
-					message=(
-						f"Invoice {self.name} for {self.customer} remains unpaid 15 days after its invoice date. "
-						"Please send a payment reminder to the client."
-					),
-					reference_doctype=self.doctype,
-					reference_name=self.name,
-				)
+		# Day-15 reminder: the bill's Finance Contact plus every enabled Legal Finance
+		# user (e.g. the HR/Office Manager who shares finance duties).
+		recipients = _get_finance_reminder_recipients(self.finance_contact)
+		if not recipients:
+			return
+
+		sender = frappe.db.get_value("Email Account", {"default_outgoing": 1}, "email_id")
+		frappe.sendmail(
+			recipients=recipients,
+			sender=sender,
+			subject=f"[Action Required] Invoice {self.name}: 15-Day Client Reminder",
+			message=(
+				f"Invoice {self.name} for {self.customer} remains unpaid 15 days after its invoice date. "
+				"Please send a payment reminder to the client."
+			),
+			reference_doctype=self.doctype,
+			reference_name=self.name,
+		)
 
 	def notify_partners(self):
 		# Logic to notify partners or specific escalation contact
@@ -613,6 +679,28 @@ def get_accounts_department_finance_user():
 		return accounts_users[0][0]
 
 	return _get_legal_finance_role_user()
+
+
+@frappe.whitelist()
+def get_default_finance_contacts():
+	return get_default_finance_contact_users()
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_finance_contact_users(doctype, txt, searchfield, start, page_len, filters):
+	txt = (txt or "").lower()
+	users = get_default_finance_contact_users()
+	full_names = dict(
+		frappe.get_all("User", filters={"name": ["in", users or [""]]}, fields=["name", "full_name"], as_list=True)
+	)
+	rows = [
+		(user, full_names.get(user) or "")
+		for user in users
+		if not txt or txt in user.lower() or txt in (full_names.get(user) or "").lower()
+	]
+	start = int(start or 0)
+	return rows[start : start + int(page_len or 20)]
 
 
 @frappe.whitelist()

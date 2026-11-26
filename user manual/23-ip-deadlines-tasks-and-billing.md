@@ -75,10 +75,10 @@ After an IP billing-stage button creates a Legal Bill, that bill uses the shared
 
 | Trigger | Recipient | System action | Repeat control |
 |---|---|---|---|
-| 15 through 29 days after Bill Date while Status is Unpaid | Finance Contact on the Legal Bill | Email asks Finance to send a client payment reminder; Status becomes Reminder Sent | Reminder Sent status prevents another finance email |
+| 15 through 29 days after Bill Date while Status is Unpaid | Finance Contacts on the Legal Bill | Email asks Finance to send a client payment reminder; Status becomes Reminder Sent | Reminder Sent status prevents another finance email |
 | 30 or more days after Bill Date while Status is Unpaid or Reminder Sent | Selected Partner Escalation Contacts on the Legal Bill | Email asks the Partners to send an escalated client reminder; Status becomes Escalated | Escalated status removes the bill from later daily checks |
 
-This calculation uses Bill Date, not Due Date. Unlike IP deadline reminders, an overdue invoice action can run after its exact threshold date while the bill remains in the applicable status/window. The 30-day escalation is evaluated first: if the bill is first processed at 30 days or later, the system escalates to Partners without first sending the Finance reminder. The same collection decision may also run when an aged bill is saved. Confirm Finance Contact and Partner Escalation Contacts before issuing the invoice; a missing recipient can leave the status updated without a useful email being delivered.
+This calculation uses Bill Date, not Due Date. Unlike IP deadline reminders, an overdue invoice action can run after its exact threshold date while the bill remains in the applicable status/window. The 30-day escalation is evaluated first: if the bill is first processed at 30 days or later, the system escalates to Partners without first sending the Finance reminder. The same collection decision may also run when an aged bill is saved. Confirm Finance Contacts and Partner Escalation Contacts before issuing the invoice; a missing recipient can leave the status updated without a useful email being delivered.
 
 ## One Source of Truth
 
@@ -111,6 +111,6 @@ Only IP Manager or System Manager can create the draft invoice. Legal Finance or
 - [ ] Completed actions have matching dates and documents on the IP Case.
 - [ ] Payer Customer is linked.
 - [ ] Stage bill is not a duplicate and has non-zero approved amounts.
-- [ ] Finance Contact and Partner Escalation Contacts are correct on the Legal Bill.
+- [ ] Finance Contacts and Partner Escalation Contacts are correct on the Legal Bill.
 
 [Next: Court Appearances, Tasks, Assignments, and Notifications](24-tasks-and-notifications.md)

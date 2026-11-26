@@ -57,7 +57,7 @@ Capture the full route, error message, user, role, and time. Do not test by gran
 - Scheduler was down on an IP trigger date: exact-day IP reminders are not backfilled; apply the firm's calendar/escalation procedure and do not change evidence dates merely to force an email.
 - Duplicate IP reminder expected: the same Case and subject are queued at most once per day; 7-day, 1-day, and due-date emails are intentionally separate messages.
 - Patent reminder absent: Patent dates currently have no custom automated email; monitor them through the firm's approved calendar procedure.
-- IP invoice collection email absent: check Bill Date, Status, Finance Contact at 15-29 days, Partner Escalation Contacts at 30 or more days, outgoing email, and Email Queue. The client is not emailed automatically.
+- IP invoice collection email absent: check Bill Date, Status, Finance Contacts at 15-29 days, Partner Escalation Contacts at 30 or more days, outgoing email, and Email Queue. The client is not emailed automatically.
 - Patent cannot advance: save pending field changes, confirm the required stage date/files, confirm the User has IP Manager or System Manager, and verify the transition is allowed from the current status.
 
 ## When Reporting a Problem

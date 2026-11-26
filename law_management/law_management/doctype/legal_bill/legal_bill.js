@@ -66,7 +66,7 @@ frappe.ui.form.on('Legal Bill', {
 
         frm.set_query('finance_contact', function () {
             return {
-                query: 'law_management.law_management.doctype.legal_bill.legal_bill.get_accounts_department_users'
+                query: 'law_management.law_management.doctype.legal_bill.legal_bill.get_finance_contact_users'
             };
         });
 
@@ -78,12 +78,12 @@ frappe.ui.form.on('Legal Bill', {
     },
 
     onload: function (frm) {
-        if (frm.is_new() && !frm.doc.finance_contact) {
+        if (frm.is_new() && !(frm.doc.finance_contact || []).length) {
             frappe.call({
-                method: "law_management.law_management.doctype.legal_bill.legal_bill.get_accounts_department_finance_user",
+                method: "law_management.law_management.doctype.legal_bill.legal_bill.get_default_finance_contacts",
                 callback: function (r) {
-                    if (r.message) {
-                        frm.set_value("finance_contact", r.message);
+                    if (r.message && r.message.length) {
+                        frm.set_value("finance_contact", r.message.map(user => ({ user: user })));
                     }
                 }
             });

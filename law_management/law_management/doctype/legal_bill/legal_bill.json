@@ -343,10 +343,10 @@
         },
         {
             "fieldname": "finance_contact",
-            "fieldtype": "Link",
-            "label": "Finance Contact",
-            "options": "User",
-            "description": "Auto-filled with the active user linked to the Accounts department."
+            "fieldtype": "Table MultiSelect",
+            "label": "Finance Contacts",
+            "options": "Legal Bill Finance Contact",
+            "description": "Users emailed when the bill remains unpaid 15 days after the invoice date. Auto-filled with Accounts department users and Legal Finance users."
         },
         {
             "fieldname": "escalation_contact",
@@ -405,7 +405,7 @@
     ],
     "index_web_pages_for_search": 1,
     "links": [],
-    "modified": "2024-12-20 12:00:00.000000",
+    "modified": "2026-11-26 12:00:00.000000",
     "modified_by": "Administrator",
     "module": "Law Management",
     "name": "Legal Bill",

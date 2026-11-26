@@ -51,6 +51,100 @@ class TestLegalBillNaming(unittest.TestCase):
 		bill.send_reminder_email.assert_called_once_with()
 		bill.notify_partners.assert_not_called()
 
+	def test_finance_reminder_goes_only_to_listed_finance_contacts(self):
+		finance_contacts = [
+			frappe._dict(user="beza@example.com"),
+			frappe._dict(user="menen@example.com"),
+			frappe._dict(user="Administrator"),
+		]
+
+		def fake_get_all(doctype, filters=None, fields=None, pluck=None):
+			self.assertEqual(doctype, "User")
+			self.assertEqual(filters["enabled"], 1)
+			self.assertEqual(filters["name"][1], ["beza@example.com", "menen@example.com"])
+			return ["menen@example.com", "beza@example.com"]
+
+		with patch.object(legal_bill.frappe, "get_all", side_effect=fake_get_all):
+			recipients = legal_bill._get_finance_reminder_recipients(finance_contacts)
+
+		self.assertEqual(recipients, ["beza@example.com", "menen@example.com"])
+
+	def test_finance_reminder_has_no_recipients_without_contacts(self):
+		self.assertEqual(legal_bill._get_finance_reminder_recipients([]), [])
+
+	def test_default_finance_contacts_include_accounts_and_legal_finance_users(self):
+		with (
+			patch.object(
+				legal_bill,
+				"_get_accounts_department_user_rows",
+				return_value=[("beza@example.com", "Beza")],
+			),
+			patch.object(
+				legal_bill,
+				"_get_legal_finance_role_users",
+				return_value=["beza@example.com", "menen@example.com"],
+			),
+		):
+			self.assertEqual(
+				legal_bill.get_default_finance_contact_users(),
+				["beza@example.com", "menen@example.com"],
+			)
+
+	def test_new_bill_is_filled_with_default_finance_contacts(self):
+		bill = Mock(finance_contact=[])
+
+		with patch.object(
+			legal_bill,
+			"get_default_finance_contact_users",
+			return_value=["beza@example.com", "menen@example.com"],
+		):
+			LegalBill.before_insert(bill)
+
+		bill.append.assert_any_call("finance_contact", {"user": "beza@example.com"})
+		bill.append.assert_any_call("finance_contact", {"user": "menen@example.com"})
+
+	def test_disabled_finance_contact_is_rejected(self):
+		bill = frappe._dict(finance_contact=[frappe._dict(user="old@example.com")])
+
+		with (
+			patch.object(legal_bill, "_is_enabled_user", return_value=False),
+			patch.object(legal_bill.frappe, "throw", side_effect=Exception("blocked")) as throw,
+		):
+			with self.assertRaises(Exception):
+				LegalBill.validate_finance_contacts(bill)
+
+		self.assertIn("old@example.com", throw.call_args.args[0])
+
+	def test_finance_reminder_sends_one_email_to_all_recipients(self):
+		bill = frappe._dict(
+			name="INV-001",
+			customer="Client A",
+			doctype="Legal Bill",
+			finance_contact=[frappe._dict(user="beza@example.com"), frappe._dict(user="menen@example.com")],
+		)
+		recipients = ["beza@example.com", "menen@example.com"]
+
+		with (
+			patch.object(legal_bill, "_get_finance_reminder_recipients", return_value=recipients),
+			patch.object(legal_bill.frappe, "db", Mock(get_value=Mock(return_value="notify@example.com"))),
+			patch.object(legal_bill.frappe, "sendmail") as sendmail,
+		):
+			LegalBill.send_reminder_email(bill)
+
+		sendmail.assert_called_once()
+		self.assertEqual(sendmail.call_args.kwargs["recipients"], recipients)
+
+	def test_finance_reminder_skips_when_no_recipients(self):
+		bill = frappe._dict(name="INV-001", finance_contact=[])
+
+		with (
+			patch.object(legal_bill, "_get_finance_reminder_recipients", return_value=[]),
+			patch.object(legal_bill.frappe, "sendmail") as sendmail,
+		):
+			LegalBill.send_reminder_email(bill)
+
+		sendmail.assert_not_called()
+
 	def test_partner_escalation_starts_on_day_30(self):
 		bill = Mock(status="Reminder Sent", bill_date="2026-01-01")
 

@@ -18,7 +18,7 @@ The number is assigned on first save. Do not manually rename issued invoices or 
 
 Select Customer. LPMS fills Customer Name, primary Billing Address, primary Attention Contact, Attention To, and Attention Email. The selectable addresses and contacts are filtered to the Customer. Correct the Customer/Contact/Address master rather than repeatedly typing invoice-only data.
 
-Finance Contact defaults to the first active enabled User linked to an Employee in Accounts Department; if none exists, it falls back to an enabled Legal Finance user. Escalation Contacts accepts one or more enabled Legal Partner Users only.
+Finance Contacts is a multi-select list. On a new bill it is filled with every active enabled User linked to an Employee in Accounts Department plus every enabled Legal Finance user (for example the HR/Office Manager); add or remove people per bill. Everyone listed receives the 15-day reminder. Escalation Contacts accepts one or more enabled Legal Partner Users only.
 
 ## Dates, Currency, and Items
 
@@ -55,7 +55,7 @@ Awash also fills AWASH BANK S.C, Millennium Akababi, SWIFT `AWINETAA XXX`, holde
 
 Statuses are Unpaid, Reminder Sent, Escalated, and Paid. Daily automation:
 
-- 15 days after Bill Date: changes Unpaid to Reminder Sent and asks the Finance Contact to remind the client;
+- 15 days after Bill Date: changes Unpaid to Reminder Sent and asks every listed Finance Contact to remind the client;
 - 30 days after Bill Date: changes Unpaid/Reminder Sent to Escalated and asks all selected Partner escalation contacts to send an escalated reminder to the client.
 
 Mark as Paid only after payment is verified. Paid forms become read-only in the Desk.
