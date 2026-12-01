@@ -1,5 +1,7 @@
 import frappe
 
+from law_management.law_management.doctype.legal_bill.legal_bill import get_default_finance_contact_users
+
 FINANCE_CONTACT_DOCTYPE = "Legal Bill Finance Contact"
 
 
@@ -23,29 +25,37 @@ def execute():
 		as_dict=True,
 	)
 
+	default_users = None
 	for row in rows:
 		if frappe.db.exists(
 			FINANCE_CONTACT_DOCTYPE,
-			{
-				"parent": row.name,
-				"parenttype": "Legal Bill",
-				"parentfield": "finance_contact",
-				"user": row.finance_contact,
-			},
+			{"parent": row.name, "parenttype": "Legal Bill", "parentfield": "finance_contact"},
 		):
 			continue
 
-		if not frappe.db.exists("User", row.finance_contact):
-			continue
+		# Keep the old contact if still an enabled user. Otherwise (disabled/deleted test
+		# users) use today's default Finance Contacts so the bill stays valid and the
+		# 15-day reminder still reaches someone.
+		if frappe.db.get_value("User", row.finance_contact, "enabled"):
+			users = [row.finance_contact]
+		else:
+			if default_users is None:
+				default_users = get_default_finance_contact_users()
+			users = default_users
 
-		frappe.db.sql(
-			f"""
-			INSERT INTO `tab{FINANCE_CONTACT_DOCTYPE}`
-				(name, creation, modified, modified_by, owner, docstatus, parent, parentfield, parenttype, idx, user)
-			VALUES
-				(%s, NOW(), NOW(), 'Administrator', 'Administrator', 0, %s, 'finance_contact', 'Legal Bill', 1, %s)
-			""",
-			(frappe.generate_hash(length=10), row.name, row.finance_contact),
-		)
+		for idx, user in enumerate(users, start=1):
+			_insert_finance_contact(row.name, user, idx)
 
 	frappe.clear_cache(doctype="Legal Bill")
+
+
+def _insert_finance_contact(parent, user, idx):
+	frappe.db.sql(
+		f"""
+		INSERT INTO `tab{FINANCE_CONTACT_DOCTYPE}`
+			(name, creation, modified, modified_by, owner, docstatus, parent, parentfield, parenttype, idx, user)
+		VALUES
+			(%s, NOW(), NOW(), 'Administrator', 'Administrator', 0, %s, 'finance_contact', 'Legal Bill', %s, %s)
+		""",
+		(frappe.generate_hash(length=10), parent, idx, user),
+	)

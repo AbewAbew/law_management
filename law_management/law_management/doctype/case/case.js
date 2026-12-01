@@ -268,86 +268,10 @@ frappe.ui.form.on("Case", {
 
         setup_success_fee_invoice_button(frm);
 
-        // Add "Export Timesheets" button
-        if (frm.doc.time_logs && frm.doc.time_logs.length > 0) {
+        // Add "Export Timesheets" button (PDF or CSV, dates as "01 December 2026")
+        if (!frm.is_new() && frm.doc.time_logs && frm.doc.time_logs.length > 0) {
             frm.add_custom_button(__('Export Timesheets'), function () {
-
-                let export_csv = function (logs, period_name) {
-                    if (!logs || logs.length === 0) {
-                        frappe.msgprint("No timesheets found for selection.");
-                        return;
-                    }
-                    let csvContent = "Date,User,Activity Type,Hours,Minutes,Calculated Hours,Description\n";
-
-                    logs.forEach(function (row) {
-                        let date = row.date || "";
-                        let user = row.user || "";
-                        let activity = row.activity_type || "";
-                        let hours = row.log_hours || 0;
-                        let minutes = row.log_minutes || 0;
-                        let calculated_hours = (hours + (minutes / 60)).toFixed(2);
-                        let description = (row.description || "").replace(/,/g, " "); // Basic CSV escape
-
-                        let rowString = [date, user, activity, hours, minutes, calculated_hours, description].join(",");
-                        csvContent += rowString + "\n";
-                    });
-
-                    let blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-                    let link = document.createElement("a");
-                    let url = URL.createObjectURL(blob);
-                    link.setAttribute("href", url);
-                    link.setAttribute("download", `Timesheets_${frm.doc.case_title || "Case"}_${period_name || "All"}.csv`);
-                    link.style.visibility = 'hidden';
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                };
-
-                if (frm.doc.billing_type === "Retainer" && frm.doc.retainer_schedules && frm.doc.retainer_schedules.length > 0) {
-                    let options = [
-                        { label: "All Periods", value: "All" }
-                    ];
-
-                    frm.doc.retainer_schedules.forEach(d => {
-                        options.push({
-                            label: `${d.schedule_name} (${d.start_date} - ${d.end_date})`,
-                            value: d.schedule_name
-                        });
-                    });
-
-                    let d = new frappe.ui.Dialog({
-                        title: 'Export Timesheets',
-                        fields: [
-                            {
-                                label: 'Select Period',
-                                fieldname: 'schedule_name',
-                                fieldtype: 'Select',
-                                options: options,
-                                default: "All",
-                                reqd: 1
-                            }
-                        ],
-                        primary_action_label: 'Export',
-                        primary_action(values) {
-                            d.hide();
-                            if (values.schedule_name === "All") {
-                                export_csv(frm.doc.time_logs, "All");
-                            } else {
-                                let schedule = frm.doc.retainer_schedules.find(s => s.schedule_name === values.schedule_name);
-                                if (schedule) {
-                                    let filtered_logs = frm.doc.time_logs.filter(log => {
-                                        return log.date >= schedule.start_date && log.date <= schedule.end_date;
-                                    });
-                                    export_csv(filtered_logs, schedule.schedule_name);
-                                }
-                            }
-                        }
-                    });
-                    d.show();
-                } else {
-                    // Default behavior
-                    export_csv(frm.doc.time_logs, "All");
-                }
+                show_export_timesheets_dialog(frm);
             });
         }
     },
@@ -457,6 +381,57 @@ function can_create_case_invoice() {
 function can_manage_case_team() {
     return frappe.session.user === "Administrator"
         || CASE_TEAM_MANAGEMENT_ROLES.some(role => frappe.user_roles.includes(role));
+}
+
+function show_export_timesheets_dialog(frm) {
+    const fields = [
+        {
+            label: __('Format'),
+            fieldname: 'file_format',
+            fieldtype: 'Select',
+            options: [
+                { label: 'PDF', value: 'pdf' },
+                { label: 'CSV (Excel)', value: 'csv' }
+            ],
+            default: 'pdf',
+            reqd: 1
+        }
+    ];
+
+    const schedules = frm.doc.billing_type === "Retainer" ? (frm.doc.retainer_schedules || []) : [];
+    if (schedules.length) {
+        const options = [{ label: __("All Periods"), value: "All" }];
+        schedules.forEach(row => {
+            options.push({
+                label: `${row.schedule_name} (${frappe.datetime.str_to_user(row.start_date)} - ${frappe.datetime.str_to_user(row.end_date)})`,
+                value: row.schedule_name
+            });
+        });
+        fields.push({
+            label: __('Select Period'),
+            fieldname: 'schedule_name',
+            fieldtype: 'Select',
+            options: options,
+            default: "All",
+            reqd: 1
+        });
+    }
+
+    const dialog = new frappe.ui.Dialog({
+        title: __('Export Timesheets'),
+        fields: fields,
+        primary_action_label: __('Export'),
+        primary_action(values) {
+            dialog.hide();
+            const params = new URLSearchParams({
+                case: frm.doc.name,
+                file_format: values.file_format,
+                schedule_name: values.schedule_name || "All"
+            });
+            window.open(`/api/method/law_management.timesheet_export.download_case_timesheets?${params.toString()}`);
+        }
+    });
+    dialog.show();
 }
 
 function is_case_create_only_user() {

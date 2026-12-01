@@ -160,6 +160,26 @@ class TestLegalBillNaming(unittest.TestCase):
 		self.assertEqual(bill.status, "Escalated")
 		bill.notify_partners.assert_called_once_with()
 
+	def test_scheduler_continues_after_one_bill_fails(self):
+		bill_rows = [frappe._dict(name="INV-BAD"), frappe._dict(name="INV-OK")]
+		fake_db = Mock()
+
+		with (
+			patch.object(legal_bill.frappe, "get_all", return_value=bill_rows),
+			patch.object(legal_bill.frappe, "db", fake_db),
+			patch.object(legal_bill.frappe, "log_error") as log_error,
+			patch.object(
+				legal_bill,
+				"_apply_collection_action",
+				side_effect=[Exception("disabled contact"), None],
+			) as apply_action,
+		):
+			legal_bill.check_automation_rules()
+
+		self.assertEqual(apply_action.call_count, 2)
+		fake_db.rollback.assert_called_once_with()
+		log_error.assert_called_once()
+
 	def test_scheduler_sends_finance_reminder_on_day_15(self):
 		bill = Mock(status="Unpaid", bill_date="2026-01-01")
 		bill_data = frappe._dict(name="INV-001")
@@ -168,6 +188,7 @@ class TestLegalBillNaming(unittest.TestCase):
 			patch.object(legal_bill, "nowdate", return_value="2026-01-16"),
 			patch.object(legal_bill.frappe, "get_all", return_value=[bill_data]),
 			patch.object(legal_bill.frappe, "get_doc", return_value=bill),
+			patch.object(legal_bill.frappe, "db", Mock()),
 		):
 			legal_bill.check_automation_rules()
 
@@ -184,6 +205,7 @@ class TestLegalBillNaming(unittest.TestCase):
 			patch.object(legal_bill, "nowdate", return_value="2026-01-31"),
 			patch.object(legal_bill.frappe, "get_all", return_value=[bill_data]),
 			patch.object(legal_bill.frappe, "get_doc", return_value=bill),
+			patch.object(legal_bill.frappe, "db", Mock()),
 		):
 			legal_bill.check_automation_rules()
 

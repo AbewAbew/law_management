@@ -44,7 +44,7 @@ Capture the full route, error message, user, role, and time. Do not test by gran
 - Carry-forward warning: check Leave Type Is Carry Forward; warnings for disabled types are expected.
 - Approvers not emailed: Department approver rows, enabled User/email, selected approver, Email Queue.
 - Receipt field absent: migrate `law_management` and clear cache.
-- Medical certificate: attach through the Leave Application Attachments area.
+- Medical certificate or other proof: use the Medical Certificate or Supporting Document field in the Leave Application Attachments section.
 
 ## IP
 

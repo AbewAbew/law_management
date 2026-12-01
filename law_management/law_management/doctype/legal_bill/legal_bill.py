@@ -580,16 +580,30 @@ def check_automation_rules():
 	)
 
 	for bill_data in bills:
-		bill = frappe.get_doc("Legal Bill", bill_data.name)
-		action = _get_collection_action(bill.status, bill.bill_date)
-		if action == "escalate":
-			bill.status = "Escalated"
-			bill.save(ignore_permissions=True)
-			bill.notify_partners()
-		elif action == "remind":
-			bill.status = "Reminder Sent"
-			bill.save(ignore_permissions=True)
-			bill.send_reminder_email()
+		# One bad bill (e.g. a disabled contact) must not stop reminders for the rest.
+		try:
+			_apply_collection_action(bill_data.name)
+			frappe.db.commit()
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(
+				title=f"Legal Bill reminder failed: {bill_data.name}",
+				reference_doctype="Legal Bill",
+				reference_name=bill_data.name,
+			)
+
+
+def _apply_collection_action(bill_name):
+	bill = frappe.get_doc("Legal Bill", bill_name)
+	action = _get_collection_action(bill.status, bill.bill_date)
+	if action == "escalate":
+		bill.status = "Escalated"
+		bill.save(ignore_permissions=True)
+		bill.notify_partners()
+	elif action == "remind":
+		bill.status = "Reminder Sent"
+		bill.save(ignore_permissions=True)
+		bill.send_reminder_email()
 
 
 def _get_legal_finance_role_user():

@@ -39,7 +39,9 @@ To reverse an incorrect invoiced time log, authorized Finance must first delete 
 
 ## Export Timesheets
 
-Select **Export Timesheets** on a Case. Hourly Cases export all rows. Retainer Cases allow All Periods or one schedule period. The CSV includes Date, User, Activity Type, Hours, Minutes, calculated hours, and Description.
+Select **Export Timesheets** on a Case and choose **PDF** or **CSV (Excel)**. Hourly Cases export all rows. Retainer Cases allow All Periods or one schedule period. The export includes Date, User, Activity Type, Hours, Minutes, calculated hours, and Description. Dates are written as `01 December 2026`.
+
+To see time across Cases, open **Timesheets** on the Legal Desk. It lists time logs from every Case you are allowed to see (team members see only their own Cases) and can be filtered by date range, Case, and User. Use **Export PDF** for a PDF, or the report menu's Export for Excel/CSV.
 
 Exports contain client information. Store and send them securely.
 

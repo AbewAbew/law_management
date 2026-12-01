@@ -17,7 +17,7 @@ The employee must be Active, linked to the current User, assigned a Holiday List
 5. Enter From Date and To Date.
 6. For a half day, select **Half Day** and choose Half Day Date when requested.
 7. Enter a clear reason.
-8. Attach a medical certificate or supporting document using the form's Attachments area when required.
+8. Optionally attach proof in the **Attachments** section: **Medical Certificate** (shown for sick leave) and **Supporting Document** (available for every leave type).
 9. Confirm the Leave Approver.
 10. Save the draft and check Total Leave Days.
 11. Submit only after the dates, balance, approver, and attachment are correct.

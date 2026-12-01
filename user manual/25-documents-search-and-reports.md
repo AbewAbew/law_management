@@ -28,7 +28,7 @@ Search both Customer and Contact when looking for a client person. Search Legal 
 
 ## Reports and Exports
 
-Case Timesheet export produces CSV. List export availability depends on role. Before exporting, apply filters, minimize fields, confirm row count, and store the file securely.
+Case Timesheet export produces PDF or CSV; the Legal Desk **Timesheets** report exports PDF or Excel/CSV. List export availability depends on role. Before exporting, apply filters, minimize fields, confirm row count, and store the file securely.
 
 Exports are snapshots and may become outdated. Never use an old export to overwrite current LPMS data without validation.
 
