@@ -9,6 +9,8 @@ const STANDARD_BILLING_RATES_USD = {
 };
 const CASE_INVOICE_ROLES = ["HR Manager", "Legal Finance", "Legal Partner", "System Manager"];
 const CASE_TEAM_MANAGEMENT_ROLES = ["Legal Partner", "System Manager"];
+// Finance and HR may add people to a Case team (not remove or edit them).
+const CASE_TEAM_ADD_ROLES = ["Legal Finance", "HR Manager"];
 // Roles that may create a Case but only read it once saved (mirrors case.py).
 const CASE_CREATE_ONLY_ROLES = ["Legal Finance"];
 
@@ -65,6 +67,8 @@ frappe.ui.form.on("Case", {
 
         if (can_edit_case && can_manage_case_team()) {
             setup_team_member_grid_buttons(frm);
+        } else if (can_only_add_case_team()) {
+            setup_add_team_member_button(frm);
         }
 
         // Make Time Log User field Read-only
@@ -450,7 +454,7 @@ function lock_case_for_create_only_users(frm) {
         return;
     }
     frm.disable_form();
-    frm.set_intro(__("This Case is read-only for Finance. Ask a Legal Partner to make changes."), "blue");
+    frm.set_intro(__("This Case is read-only for Finance. You can still add team members. Ask a Legal Partner for other changes."), "blue");
 }
 
 function configure_team_member_permissions(frm) {
@@ -587,6 +591,111 @@ function open_hourly_invoice_dialog(frm) {
         }
     });
 
+    dialog.show();
+}
+
+function can_only_add_case_team() {
+    return !can_manage_case_team()
+        && CASE_TEAM_ADD_ROLES.some(role => frappe.user_roles.includes(role));
+}
+
+function setup_add_team_member_button(frm) {
+    const team_grid = frm.fields_dict.team_members && frm.fields_dict.team_members.grid;
+    if (!team_grid) {
+        return;
+    }
+
+    team_grid.add_custom_button(__('Add Team Member'), () => {
+        show_add_team_member_dialog(frm);
+    }, 'top');
+}
+
+function show_add_team_member_dialog(frm) {
+    const dialog = new frappe.ui.Dialog({
+        title: __('Add Team Member'),
+        fields: [
+            {
+                label: __('User'),
+                fieldname: 'user',
+                fieldtype: 'Link',
+                options: 'User',
+                reqd: 1,
+                get_query: () => ({
+                    query: "law_management.law_management.doctype.case.case.get_legal_team_users"
+                }),
+                onchange() {
+                    const user = dialog.get_value('user');
+                    if (!user) {
+                        return;
+                    }
+                    frappe.call({
+                        method: "law_management.law_management.doctype.case.case.get_user_role_mapping",
+                        args: { user: user },
+                        callback(r) {
+                            if (r.message) {
+                                dialog.set_value('role', r.message);
+                            }
+                        }
+                    });
+                }
+            },
+            {
+                label: __('Role'),
+                fieldname: 'role',
+                fieldtype: 'Select',
+                options: ['Partner', 'Senior Associate', 'Associate', 'Junior Associate', 'Finance'].join('\n'),
+                reqd: 1,
+                onchange() {
+                    const role = dialog.get_value('role');
+                    dialog.set_value('billing_rate', STANDARD_BILLING_RATES_USD[role] || 0);
+                }
+            },
+            {
+                label: __('Billing Rate (USD / hour)'),
+                fieldname: 'billing_rate',
+                fieldtype: 'Currency',
+                description: __('Filled from the standard rate for the role. Change it if this case uses a different rate.')
+            }
+        ],
+        primary_action_label: __('Add'),
+        primary_action(values) {
+            if ((frm.doc.team_members || []).some(member => member.user === values.user)) {
+                frappe.msgprint(__("{0} is already on this Case team.", [values.user]));
+                return;
+            }
+
+            if (frm.is_new()) {
+                const row = frm.add_child("team_members");
+                row.user = values.user;
+                row.role = values.role;
+                row.currency = "USD";
+                row.billing_rate = values.billing_rate || 0;
+                frm.refresh_field("team_members");
+                dialog.hide();
+                return;
+            }
+
+            frappe.call({
+                method: "law_management.law_management.doctype.case.case.add_case_team_member",
+                args: {
+                    case: frm.doc.name,
+                    user: values.user,
+                    role: values.role,
+                    billing_rate: values.billing_rate
+                },
+                freeze: true,
+                freeze_message: __("Adding team member"),
+                callback(r) {
+                    if (r.exc) {
+                        return;
+                    }
+                    dialog.hide();
+                    frappe.show_alert({ message: __("Team member added."), indicator: "green" });
+                    frm.reload_doc();
+                }
+            });
+        }
+    });
     dialog.show();
 }
 

@@ -231,3 +231,78 @@ class TestCase(unittest.TestCase):
 			with self.subTest(user=user):
 				with patch.object(case_controller.frappe, "get_roles", return_value=roles):
 					case_controller._validate_case_team_changes(previous, current, user)
+
+
+class TestCaseTeamAdditionsByFinanceAndHR(unittest.TestCase):
+	original = [frappe._dict(user="associate@example.com", role="Associate", billing_rate=200)]
+
+	def test_finance_and_hr_can_add_case_team_members(self):
+		current = [
+			*self.original,
+			frappe._dict(user="junior@example.com", role="Junior Associate", billing_rate=150),
+		]
+		for roles in (["Legal Finance"], ["HR Manager"], ["HR Manager", "Legal Finance"]):
+			with self.subTest(roles=roles):
+				with patch.object(case_controller.frappe, "get_roles", return_value=roles):
+					case_controller._validate_case_team_changes(self.original, current, "finance@example.com")
+
+	def test_finance_and_hr_cannot_remove_or_edit_case_team_members(self):
+		changes = {
+			"remove": [],
+			"role": [frappe._dict(user="associate@example.com", role="Senior Associate", billing_rate=200)],
+			"rate": [frappe._dict(user="associate@example.com", role="Associate", billing_rate=230)],
+			"swap": [frappe._dict(user="junior@example.com", role="Junior Associate", billing_rate=150)],
+		}
+		for change_type, changed_team in changes.items():
+			with self.subTest(change_type=change_type):
+				with (
+					patch.object(case_controller.frappe, "get_roles", return_value=["Legal Finance", "HR Manager"]),
+					patch.object(case_controller.frappe, "throw", side_effect=case_controller.frappe.PermissionError),
+				):
+					with self.assertRaises(case_controller.frappe.PermissionError):
+						case_controller._validate_case_team_changes(
+							self.original, changed_team, "finance@example.com"
+						)
+
+	def _run_add(self, session_roles, member_roles=("Legal Associate",), enabled=1, existing=None):
+		doc = Mock()
+		doc.team_members = existing or []
+		session = Mock(user="finance@example.com")
+
+		def get_roles(user=None):
+			return list(member_roles) if user == "junior@example.com" else list(session_roles)
+
+		with (
+			patch.object(case_controller.frappe, "session", session),
+			patch.object(case_controller.frappe, "get_roles", side_effect=get_roles),
+			patch.object(case_controller.frappe, "db", Mock(get_value=Mock(return_value=enabled))),
+			patch.object(case_controller.frappe, "get_doc", return_value=doc),
+			patch.object(case_controller.frappe, "throw", side_effect=case_controller.frappe.ValidationError),
+			patch.object(case_controller, "_lock_case"),
+		):
+			# Bypass the whitelist type-check wrapper, which needs a live request/site.
+			case_controller.add_case_team_member.__wrapped__("CASE-1", "junior@example.com", "Junior Associate")
+		return doc
+
+	def test_finance_add_saves_with_standard_rate(self):
+		doc = self._run_add(["Legal Finance"])
+		doc.check_permission.assert_called_once_with("read")
+		doc.append.assert_called_once_with(
+			"team_members",
+			{"user": "junior@example.com", "role": "Junior Associate", "currency": "USD", "billing_rate": 150},
+		)
+		doc.save.assert_called_once_with(ignore_permissions=True)
+
+	def test_add_rejected_for_other_roles_non_legal_users_and_duplicates(self):
+		cases = {
+			"associate caller": dict(session_roles=["Legal Associate"]),
+			"non-legal member": dict(session_roles=["HR Manager"], member_roles=("Employee",)),
+			"disabled member": dict(session_roles=["HR Manager"], enabled=0),
+			"duplicate": dict(
+				session_roles=["Legal Finance"], existing=[frappe._dict(user="junior@example.com")]
+			),
+		}
+		for label, kwargs in cases.items():
+			with self.subTest(label):
+				with self.assertRaises((case_controller.frappe.ValidationError, case_controller.frappe.PermissionError)):
+					self._run_add(**kwargs)

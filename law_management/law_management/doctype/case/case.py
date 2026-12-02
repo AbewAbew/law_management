@@ -3,6 +3,7 @@
 
 import json
 import math
+from collections import Counter
 
 import frappe
 from frappe.model.document import Document
@@ -28,6 +29,9 @@ CASE_INVOICE_ROLES = {"HR Manager", "Legal Finance", "Legal Partner", "System Ma
 CASE_READ_ONLY_ROLES = {"HR Manager", "Legal Finance"}
 CASE_CREATE_ONLY_ROLES = {"Legal Finance"}
 CASE_TEAM_MANAGEMENT_ROLES = {"Legal Partner", "System Manager"}
+# Finance and HR can add people to a Case team, but not remove or edit them.
+CASE_TEAM_ADD_ROLES = {"Legal Finance", "HR Manager"}
+CASE_MEMBER_ROLES = ("Partner", "Senior Associate", "Associate", "Junior Associate", "Finance")
 FIXED_FEE_APPROVAL_ROLES = {"Legal Partner", "System Manager"}
 EXCLUDED_USER_LINKS = ("Administrator", "Guest")
 LEGAL_DEPARTMENT_NAME = "Legal"
@@ -188,12 +192,31 @@ def _validate_case_team_changes(previous_members, current_members, user=None):
 		return
 
 	user = user or frappe.session.user
-	if user == "Administrator" or CASE_TEAM_MANAGEMENT_ROLES.intersection(frappe.get_roles(user)):
+	roles = frappe.get_roles(user)
+	if user == "Administrator" or CASE_TEAM_MANAGEMENT_ROLES.intersection(roles):
+		return
+
+	if CASE_TEAM_ADD_ROLES.intersection(roles) and _is_team_addition_only(previous_members, current_members):
 		return
 
 	frappe.throw(
-		"Only Legal Partners and System Managers can add, remove, or edit Case Team Members.",
+		"Only Legal Partners and System Managers can remove or edit Case Team Members. "
+		"Legal Finance and HR Managers can only add new members.",
 		frappe.PermissionError,
+	)
+
+
+def _is_team_addition_only(previous_members, current_members):
+	"""True when every existing member row is still present, unchanged."""
+	remaining = Counter(_get_case_team_signature(current_members))
+	remaining.subtract(Counter(_get_case_team_signature(previous_members)))
+	return all(count >= 0 for count in remaining.values())
+
+
+def _can_add_case_team_members(user=None):
+	user = user or frappe.session.user
+	return user == "Administrator" or bool(
+		(CASE_TEAM_MANAGEMENT_ROLES | CASE_TEAM_ADD_ROLES).intersection(frappe.get_roles(user))
 	)
 
 
@@ -986,6 +1009,39 @@ def get_lawyer_users(doctype, txt, searchfield, start, page_len, filters):
 @frappe.whitelist()
 def get_legal_team_users(doctype, txt, searchfield, start, page_len, filters):
 	return _get_users_with_roles(LEGAL_TEAM_ROLES, txt, start, page_len)
+
+
+@frappe.whitelist()
+def add_case_team_member(case, user, role, billing_rate=None):
+	"""Add one member to a saved Case. Used by Finance/HR, who otherwise only read Cases."""
+	if not _can_add_case_team_members():
+		frappe.throw(
+			"Only Legal Partners, Legal Finance, HR Managers, and System Managers can add Case Team Members.",
+			frappe.PermissionError,
+		)
+
+	if role not in CASE_MEMBER_ROLES:
+		frappe.throw(f"Invalid team role: {role}")
+
+	user_roles = set(frappe.get_roles(user))
+	if not frappe.db.get_value("User", user, "enabled") or not user_roles.intersection(LEGAL_TEAM_ROLES):
+		frappe.throw(f"{user} is not an enabled Legal Partner, Associate, or Paralegal.")
+
+	_lock_case(case)
+	doc = frappe.get_doc("Case", case)
+	doc.check_permission("read")
+
+	if any(member.user == user for member in doc.team_members or []):
+		frappe.throw(f"{user} is already on this Case team.")
+
+	rate = flt(billing_rate) if billing_rate not in (None, "") else _get_standard_billing_rate(role)
+	doc.append(
+		"team_members",
+		{"user": user, "role": role, "currency": DEFAULT_CURRENCY, "billing_rate": rate},
+	)
+	# Finance/HR have read-only access to saved Cases; validate() still limits them to additions.
+	doc.save(ignore_permissions=True)
+	return {"modified": doc.modified}
 
 
 @frappe.whitelist()
