@@ -93,7 +93,6 @@
             "fieldname": "reference_number",
             "fieldtype": "Data",
             "label": "Reference No.",
-            "in_standard_filter": 1,
             "bold": 1,
             "no_copy": 1,
             "description": "From the engagement letter, e.g. TBeST/EL/003/2026. Must be unique."
@@ -562,7 +561,7 @@
     "grid_page_length": 50,
     "index_web_pages_for_search": 1,
     "links": [],
-    "modified": "2026-12-06 13:00:00.000000",
+    "modified": "2026-12-06 15:00:00.000000",
     "modified_by": "Administrator",
     "module": "Law Management",
     "name": "Case",

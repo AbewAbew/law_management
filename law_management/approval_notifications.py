@@ -1,5 +1,5 @@
 import frappe
-from frappe.utils import get_url_to_form
+from frappe.utils import formatdate, get_url_to_form
 
 
 APPROVAL_CONFIG = {
@@ -101,6 +101,18 @@ def _share_with_approvers(doc, approvers):
 		)
 
 
+def _long_date(value):
+	return formatdate(value, "dd MMMM yyyy") if value else "-"
+
+
+def _email_button(url, label, color):
+	return (
+		f'<a href="{url}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 22px;'
+		f"background:{color};color:#ffffff;text-decoration:none;border-radius:6px;"
+		f'font-weight:600;font-size:15px">{label}</a>'
+	)
+
+
 def _format_approval_message(doc):
 	employee_info = _get_employee_info(doc.get("employee"))
 	employee_name = doc.get("employee_name") or employee_info.get("employee_name") or doc.get("employee")
@@ -118,8 +130,8 @@ def _format_approval_message(doc):
 		lines.extend(
 			[
 				f"<li><b>Leave Type:</b> {doc.get('leave_type') or '-'}</li>",
-				f"<li><b>From:</b> {doc.get('from_date') or '-'}</li>",
-				f"<li><b>To:</b> {doc.get('to_date') or '-'}</li>",
+				f"<li><b>From:</b> {_long_date(doc.get('from_date'))}</li>",
+				f"<li><b>To:</b> {_long_date(doc.get('to_date'))}</li>",
 				f"<li><b>Total Leave Days:</b> {doc.get('total_leave_days') or '-'}</li>",
 			]
 		)
@@ -131,13 +143,23 @@ def _format_approval_message(doc):
 			]
 		)
 
-	lines.extend(
-		[
-			"</ul>",
-			f'<p><a href="{link}">Open {doc.doctype}</a></p>',
-			"<p>This message was sent to all configured approvers for the employee's department.</p>",
-		]
-	)
+	lines.append("</ul>")
+
+	if doc.doctype == "Leave Application":
+		from law_management.leave_approval import get_leave_decision_url
+
+		# Each button opens this exact request (after login) and asks to confirm the decision.
+		lines.append(
+			"<p>"
+			+ _email_button(get_leave_decision_url(doc.name, "approve"), "Approve", "#15803d")
+			+ _email_button(get_leave_decision_url(doc.name, "reject"), "Reject", "#b91c1c")
+			+ _email_button(get_leave_decision_url(doc.name), "Open request", "#374151")
+			+ "</p>"
+		)
+	else:
+		lines.append(f'<p><a href="{link}">Open {doc.doctype}</a></p>')
+
+	lines.append("<p>This message was sent to all configured approvers for the employee's department.</p>")
 
 	return "\n".join(lines)
 

@@ -25,22 +25,18 @@ For Legal staff, all configured Partners receive the message. For non-legal Admi
 6. Check overlapping leave, court dates, deadlines, staffing, and handover arrangements outside the form as needed.
 7. Review the timeline for earlier decisions or corrections.
 
-## Approve
+## Approve or Reject
 
-1. Confirm no other Partner has already completed the decision.
-2. Set Status to **Approved** using the available approval action or workflow.
-3. Submit when required.
-4. Add a comment for conditions or handover instructions.
-5. Confirm the status and audit timeline updated.
+The approval email has **Approve**, **Reject**, and **Open request** buttons. Each opens that exact request (after login) and asks you to confirm; nothing is decided by the click alone.
 
-## Reject
+On the request itself, approvers see a yellow banner with large **Approve** and **Reject** buttons (also at the top right).
 
-1. Add a clear, professional reason in a comment.
-2. Set Status to **Rejected**.
-3. Submit when required.
-4. Confirm the employee is notified according to HR settings.
+1. Confirm no other Partner has already decided (the banner disappears once it is decided).
+2. Click **Approve** or **Reject**.
+3. Optionally add a note or reason; it is saved as a comment.
+4. Confirm. The status is set and the request is submitted in one step: the leave is deducted and the employee is emailed.
 
-Do not leave a rejected request in Open status.
+Only the department's leave approvers, the named Leave Approver, HR Managers, and System Managers can approve or reject. Nobody can approve their own leave. Staff cannot set Approved or Rejected, even outside the form.
 
 ## Multiple Partners
 

@@ -154,6 +154,7 @@ override_doctype_class = {
 
 doc_events = {
 	"Leave Application": {
+		"validate": "law_management.leave_approval.validate_leave_status_change",
 		"after_insert": "law_management.approval_notifications.notify_leave_application_approvers",
 		"on_update": "law_management.approval_notifications.share_leave_application_with_approvers",
 	},

@@ -19,8 +19,8 @@ The employee must be Active, linked to the current User, assigned a Holiday List
 7. Enter a clear reason.
 8. Optionally attach proof in the **Attachments** section: **Medical Certificate** (shown for sick leave) and **Supporting Document** (available for every leave type).
 9. Confirm the Leave Approver.
-10. Save the draft and check Total Leave Days.
-11. Submit only after the dates, balance, approver, and attachment are correct.
+10. Save and check Total Leave Days. **Saving sends the request** to your approvers by email; a green message confirms it.
+11. Do not submit. The approver submits when they approve or reject, and you are emailed the outcome.
 
 Holiday List and Leave Type settings determine whether weekends and holidays count. Do not manually shorten dates to compensate without checking Total Leave Days.
 
