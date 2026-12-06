@@ -64,6 +64,13 @@ function setup_leave_decision(frm) {
             const ctx = r.message || {};
             frm.set_df_property('status', 'read_only', ctx.can_decide && frm.doc.docstatus === 0 ? 0 : 1);
 
+            if (ctx.pending && !frm.is_dirty()) {
+                // Approve/Reject below submits in one step; staff cannot submit at all.
+                // Hide Frappe's own Submit button and "Submit ... to confirm" note.
+                frm.page.clear_primary_action();
+                frm.set_intro("");
+            }
+
             if (!ctx.can_decide || !ctx.pending) {
                 if (link_action && frm.doc.docstatus !== 0) {
                     frappe.msgprint(__('This leave request has already been {0}.', [(frm.doc.status || '').toLowerCase()]));
