@@ -91,7 +91,7 @@ Do not manually force the dates to an old first-year range. If the dates are wro
 After an Employee has at least one submitted **Joining Date** Leave Policy Assignment, LPMS checks the Employee every day. On or after the next joining anniversary, it creates and submits exactly one assignment for the current work year. Submission creates the Leave Allocations using:
 
 - the Leave Policy from the most recent earlier submitted joining-date assignment;
-- that assignment's carry-forward selection;
+- **no carry-forward**: each work year starts fresh at its entitlement, and unused days from the previous year are not added;
 - the Employee's current anniversary dates; and
 - the service-year Annual Leave entitlement calculated by LPMS.
 
@@ -122,6 +122,7 @@ For anniversary-based allocations, individual Leave Policy Assignments provide t
 
 ## Carry Forward and Overlap Rules
 
+- Firm policy: annual leave is **not carried forward** between work years. Automatic renewals never carry days over, even if an earlier assignment had Carry Forward ticked.
 - Carry-forward requires the Leave Type to permit it.
 - A future carry-forward allocation can block backdated allocation changes.
 - Submitted allocations for the same Employee, Leave Type, and dates must not overlap.

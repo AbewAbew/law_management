@@ -232,7 +232,8 @@ def _assess_employee_renewal(employee, as_of_date):
 		"status": "due",
 		"template_assignment": template.name,
 		"leave_policy": template.leave_policy,
-		"carry_forward": cint(template.carry_forward),
+		# Each work year starts fresh at its entitlement; unused days are not carried over.
+		"carry_forward": 0,
 	}
 
 
@@ -284,7 +285,7 @@ def _create_renewal_assignment(assessment, as_of_date):
 	assignment.employee = assessment["employee"]
 	assignment.assignment_based_on = JOINING_DATE_ASSIGNMENT
 	assignment.leave_policy = assessment["leave_policy"]
-	assignment.carry_forward = assessment["carry_forward"]
+	assignment.carry_forward = 0  # no carry-over between work years
 	assignment.effective_from = assessment["effective_from"]
 	assignment.effective_to = assessment["effective_to"]
 	assignment.flags.joining_date_renewal_as_of = as_of_date

@@ -101,7 +101,7 @@ class TestJoiningDateLeaveRenewal(unittest.TestCase):
 		self.assertEqual(assessment["status"], "blocked")
 		self.assertIn("draft", assessment["reason"])
 
-	def test_assessment_reuses_latest_policy_and_carry_forward_setting(self):
+	def test_assessment_reuses_latest_policy_but_never_carries_forward(self):
 		template = frappe._dict(
 			name="HR-LPOL-ASSGN-00001",
 			leave_policy="TBeST Leave Policy",
@@ -124,7 +124,7 @@ class TestJoiningDateLeaveRenewal(unittest.TestCase):
 
 		self.assertEqual(assessment["status"], "due")
 		self.assertEqual(assessment["leave_policy"], template.leave_policy)
-		self.assertEqual(assessment["carry_forward"], 1)
+		self.assertEqual(assessment["carry_forward"], 0)
 
 	def test_dry_run_reports_due_without_writing(self):
 		assessment = _due_assessment()
@@ -205,7 +205,7 @@ class TestJoiningDateLeaveRenewal(unittest.TestCase):
 		log_error.assert_called_once()
 		notify_hr.assert_called_once_with(report)
 
-	def test_create_assignment_preserves_policy_carry_forward_and_target_date(self):
+	def test_create_assignment_keeps_policy_and_date_without_carry_forward(self):
 		due = _due_assessment()
 		assignment = Mock(name="assignment")
 		assignment.flags = frappe._dict()
@@ -217,7 +217,7 @@ class TestJoiningDateLeaveRenewal(unittest.TestCase):
 		self.assertEqual(assignment.employee, due["employee"])
 		self.assertEqual(assignment.assignment_based_on, "Joining Date")
 		self.assertEqual(assignment.leave_policy, due["leave_policy"])
-		self.assertEqual(assignment.carry_forward, 1)
+		self.assertEqual(assignment.carry_forward, 0)
 		self.assertEqual(assignment.flags.joining_date_renewal_as_of, date(2026, 9, 11))
 		assignment.insert.assert_called_once_with(ignore_permissions=True)
 		assignment.submit.assert_called_once_with()
