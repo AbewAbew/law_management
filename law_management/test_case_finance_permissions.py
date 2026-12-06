@@ -3,7 +3,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from law_management.law_management.patches.v1_0 import allow_legal_finance_case_creation
+from law_management.law_management.patches.v1_0 import (
+	allow_finance_hr_case_editing,
+	allow_legal_finance_case_creation,
+)
 
 
 class TestLegalFinanceCasePermissions(unittest.TestCase):
@@ -20,7 +23,6 @@ class TestLegalFinanceCasePermissions(unittest.TestCase):
 
 		self.assertEqual(finance_permission["read"], 1)
 		self.assertEqual(finance_permission["create"], 1)
-		# Write is needed for the new-Case form; Case.has_permission blocks edits after save.
 		self.assertEqual(finance_permission["write"], 1)
 		self.assertEqual(finance_permission["delete"], 0)
 
@@ -60,3 +62,32 @@ class TestLegalFinanceCasePermissions(unittest.TestCase):
 			allow_legal_finance_case_creation.execute()
 
 		add_permission.assert_called_once_with("Case", "Legal Finance", permlevel=0, ptype="read")
+
+
+class TestFinanceHRCaseEditingPatch(unittest.TestCase):
+	def _run(self, custom_perms_exist=True, row_exists=True):
+		fake_db = Mock()
+		fake_db.exists.side_effect = lambda doctype, filters: custom_perms_exist if "role" not in filters else row_exists
+		with (
+			patch.object(allow_finance_hr_case_editing.frappe, "db", fake_db),
+			patch.object(allow_finance_hr_case_editing, "add_permission") as add_permission,
+			patch.object(allow_finance_hr_case_editing, "update_permission_property") as update,
+			patch.object(allow_finance_hr_case_editing.frappe, "clear_cache"),
+		):
+			allow_finance_hr_case_editing.execute()
+		return add_permission, update
+
+	def test_both_roles_get_edit_and_create_but_not_delete(self):
+		_, update = self._run()
+		for role in ("Legal Finance", "HR Manager"):
+			applied = {c.args[3]: c.args[4] for c in update.call_args_list if c.args[1] == role}
+			self.assertEqual((applied["write"], applied["create"], applied["delete"]), (1, 1, 0), role)
+
+	def test_missing_role_rows_are_added(self):
+		add_permission, _ = self._run(row_exists=False)
+		self.assertEqual({c.args[1] for c in add_permission.call_args_list}, {"Legal Finance", "HR Manager"})
+
+	def test_site_without_overrides_is_left_alone(self):
+		add_permission, update = self._run(custom_perms_exist=False)
+		add_permission.assert_not_called()
+		update.assert_not_called()

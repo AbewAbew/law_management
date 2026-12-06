@@ -40,7 +40,7 @@ For paralegal staff if the firm hires them. TBeST currently has no paralegal, so
 
 ### Legal Finance
 
-For Accounts or Finance staff responsible for legal billing. The role can create and edit Customer profiles, create new Cases (client, billing terms, Case Lead), view every Case while saved Cases remain read-only, create and edit Legal Bills, and use the Case invoice actions. It cannot delete Customers. Case content access is provided only to support billing.
+For Accounts or Finance staff responsible for legal billing. The role can create and edit Customer profiles, create and edit every Case (including the Team Members table, but not deleting Cases), create and edit Legal Bills, and use the Case invoice actions. It cannot delete Customers. Case content access is provided only to support billing.
 
 ### IP Manager
 
@@ -52,7 +52,7 @@ For staff working on IP matters under the IP Manager. It can read, create, and u
 
 ### HR Manager
 
-For the Office Manager or HR administrator. It manages Employee and HR processes. In this installation, HR Manager also has read-only access to every Case and can create Legal Bills because the Office Manager shares Finance responsibilities.
+For the Office Manager or HR administrator. It manages Employee and HR processes. In this installation, HR Manager can also create and edit every Case (including Team Members, but not delete Cases) and can create Legal Bills because the Office Manager shares Finance responsibilities.
 
 ### Employee Self Service
 
@@ -103,18 +103,18 @@ The application enforces the following model:
 | Legal Partner | Yes | All | Yes | Yes |
 | Legal Associate | No | Team membership only | Assigned Case fields and own Time Logs; not Team Members | No |
 | Legal Paralegal | No | Team membership only | Assigned Case fields and own Time Logs; not Team Members | No |
-| Legal Finance | Yes | All, read-only | No (only while creating) | Yes |
-| HR Manager | No | All, read-only | No | Yes |
+| Legal Finance | Yes | All | Yes, including Team Members; cannot delete | Yes |
+| HR Manager | Yes | All | Yes, including Team Members; cannot delete | Yes |
 
 The **Case Lead** field accepts enabled users with Legal Partner or Legal Associate roles. Case Lead is not a substitute for adding the person to the Case Team when team-member access or time logging is required.
 
-Associates and paralegals must be in the Case Team Members table to see and update a Case. Only Case Team Members can log time on that Case. Only Legal Partners, System Managers, and the built-in Administrator can add, remove, or edit Case Team Members and their billing rates.
+Associates and paralegals must be in the Case Team Members table to see and update a Case. Only Case Team Members can log time on that Case. Legal Partners, Legal Finance, HR Managers, System Managers, and the built-in Administrator can add, remove, or edit Case Team Members and their billing rates. Partner-only approvals (Fixed Fee Ready to Bill, Success Fee and Contingency outcome confirmation) stay with Legal Partners and System Managers.
 
 ## 2.6 Legal Bill Permissions
 
 System Manager, Legal Partner, Legal Finance, and HR Manager can create and update Legal Bills. Partners, Finance, and the Office Manager should still follow the firm's review and approval process before issuing an invoice.
 
-Access to a Legal Bill does not mean the user may alter the related Case. Finance and HR Manager Case access remains read-only.
+Finance and HR Managers may correct Case details, but Partner-only billing approvals on the Case remain with Legal Partners.
 
 ## 2.7 IP Permissions
 

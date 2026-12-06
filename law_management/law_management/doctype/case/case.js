@@ -8,11 +8,8 @@ const STANDARD_BILLING_RATES_USD = {
     "Junior Associate": 150
 };
 const CASE_INVOICE_ROLES = ["HR Manager", "Legal Finance", "Legal Partner", "System Manager"];
-const CASE_TEAM_MANAGEMENT_ROLES = ["Legal Partner", "System Manager"];
-// Finance and HR may add people to a Case team (not remove or edit them).
-const CASE_TEAM_ADD_ROLES = ["Legal Finance", "HR Manager"];
+const CASE_TEAM_MANAGEMENT_ROLES = ["Legal Partner", "System Manager", "Legal Finance", "HR Manager"];
 // Roles that may create a Case but only read it once saved (mirrors case.py).
-const CASE_CREATE_ONLY_ROLES = ["Legal Finance"];
 
 frappe.ui.form.on("Case", {
     setup(frm) {
@@ -39,8 +36,20 @@ frappe.ui.form.on("Case", {
         sync_case_child_currencies(frm);
     },
 
+    reference_number(frm) {
+        const detected = detect_case_reference_type(frm.doc.reference_number);
+        if (detected && frm.doc.reference_type !== detected) {
+            frm.set_value("reference_type", detected);
+        }
+        frm.toggle_reqd("reference_type", !detected);
+    },
+
     refresh(frm) {
         sync_case_child_currencies(frm);
+        compact_description_editor(frm);
+        // Every Case comes from an engagement letter, so the Reference No. is always required.
+        frm.toggle_reqd("reference_number", true);
+        frm.toggle_reqd("reference_type", !detect_case_reference_type(frm.doc.reference_number));
         setup_activity_type_autocomplete(frm);
 
         const can_approve_fixed_fee = frappe.user_roles.some(role => ["Legal Partner", "System Manager"].includes(role));
@@ -62,13 +71,10 @@ frappe.ui.form.on("Case", {
         });
 
         configure_team_member_permissions(frm);
-        lock_case_for_create_only_users(frm);
-        const can_edit_case = frm.has_perm("write") && !is_case_create_only_user();
+        const can_edit_case = frm.has_perm("write");
 
         if (can_edit_case && can_manage_case_team()) {
             setup_team_member_grid_buttons(frm);
-        } else if (can_only_add_case_team()) {
-            setup_add_team_member_button(frm);
         }
 
         // Make Time Log User field Read-only
@@ -438,25 +444,6 @@ function show_export_timesheets_dialog(frm) {
     dialog.show();
 }
 
-function is_case_create_only_user() {
-    if (frappe.session.user === "Administrator") {
-        return false;
-    }
-    const roles = frappe.user_roles;
-    const has_edit_role = ["Legal Partner", "System Manager", "Legal Associate", "Legal Paralegal"]
-        .some(role => roles.includes(role));
-    return !has_edit_role && CASE_CREATE_ONLY_ROLES.some(role => roles.includes(role));
-}
-
-function lock_case_for_create_only_users(frm) {
-    // Finance can fill in a new Case, but saved Cases are read-only for them.
-    if (frm.is_new() || !is_case_create_only_user()) {
-        return;
-    }
-    frm.disable_form();
-    frm.set_intro(__("This Case is read-only for Finance. You can still add team members. Ask a Legal Partner for other changes."), "blue");
-}
-
 function configure_team_member_permissions(frm) {
     const can_manage = can_manage_case_team();
     const team_grid = frm.fields_dict.team_members && frm.fields_dict.team_members.grid;
@@ -591,111 +578,6 @@ function open_hourly_invoice_dialog(frm) {
         }
     });
 
-    dialog.show();
-}
-
-function can_only_add_case_team() {
-    return !can_manage_case_team()
-        && CASE_TEAM_ADD_ROLES.some(role => frappe.user_roles.includes(role));
-}
-
-function setup_add_team_member_button(frm) {
-    const team_grid = frm.fields_dict.team_members && frm.fields_dict.team_members.grid;
-    if (!team_grid) {
-        return;
-    }
-
-    team_grid.add_custom_button(__('Add Team Member'), () => {
-        show_add_team_member_dialog(frm);
-    }, 'top');
-}
-
-function show_add_team_member_dialog(frm) {
-    const dialog = new frappe.ui.Dialog({
-        title: __('Add Team Member'),
-        fields: [
-            {
-                label: __('User'),
-                fieldname: 'user',
-                fieldtype: 'Link',
-                options: 'User',
-                reqd: 1,
-                get_query: () => ({
-                    query: "law_management.law_management.doctype.case.case.get_legal_team_users"
-                }),
-                onchange() {
-                    const user = dialog.get_value('user');
-                    if (!user) {
-                        return;
-                    }
-                    frappe.call({
-                        method: "law_management.law_management.doctype.case.case.get_user_role_mapping",
-                        args: { user: user },
-                        callback(r) {
-                            if (r.message) {
-                                dialog.set_value('role', r.message);
-                            }
-                        }
-                    });
-                }
-            },
-            {
-                label: __('Role'),
-                fieldname: 'role',
-                fieldtype: 'Select',
-                options: ['Partner', 'Senior Associate', 'Associate', 'Junior Associate', 'Finance'].join('\n'),
-                reqd: 1,
-                onchange() {
-                    const role = dialog.get_value('role');
-                    dialog.set_value('billing_rate', STANDARD_BILLING_RATES_USD[role] || 0);
-                }
-            },
-            {
-                label: __('Billing Rate (USD / hour)'),
-                fieldname: 'billing_rate',
-                fieldtype: 'Currency',
-                description: __('Filled from the standard rate for the role. Change it if this case uses a different rate.')
-            }
-        ],
-        primary_action_label: __('Add'),
-        primary_action(values) {
-            if ((frm.doc.team_members || []).some(member => member.user === values.user)) {
-                frappe.msgprint(__("{0} is already on this Case team.", [values.user]));
-                return;
-            }
-
-            if (frm.is_new()) {
-                const row = frm.add_child("team_members");
-                row.user = values.user;
-                row.role = values.role;
-                row.currency = "USD";
-                row.billing_rate = values.billing_rate || 0;
-                frm.refresh_field("team_members");
-                dialog.hide();
-                return;
-            }
-
-            frappe.call({
-                method: "law_management.law_management.doctype.case.case.add_case_team_member",
-                args: {
-                    case: frm.doc.name,
-                    user: values.user,
-                    role: values.role,
-                    billing_rate: values.billing_rate
-                },
-                freeze: true,
-                freeze_message: __("Adding team member"),
-                callback(r) {
-                    if (r.exc) {
-                        return;
-                    }
-                    dialog.hide();
-                    frappe.show_alert({ message: __("Team member added."), indicator: "green" });
-                    frm.reload_doc();
-                }
-            });
-        }
-    });
     dialog.show();
 }
 
@@ -838,4 +720,23 @@ if (frappe.ui.form.AssignToDialog && !frappe.ui.form.AssignToDialog.prototype._c
     };
 
     frappe.ui.form.AssignToDialog.prototype._case_filter_patched = true;
+}
+
+function detect_case_reference_type(reference_number) {
+    // Same rule as the server: EL / ELR as its own part, e.g. TBeST/EL/003/2026.
+    const match = (reference_number || "").toUpperCase().match(/(?:^|[^A-Z])(ELR|EL)(?![A-Z])/);
+    return match ? match[1] : null;
+}
+
+function compact_description_editor(frm) {
+    // Frappe's editor is a fixed 300px tall; start the Case description at about
+    // four lines. The bottom-right handle still lets people drag it taller.
+    const field = frm.fields_dict.description;
+    if (!field || !field.$wrapper) {
+        return;
+    }
+    const apply = () => field.$wrapper.find(".ql-editor").css({ height: "110px", "min-height": "70px" });
+    apply();
+    // The editor is built lazily the first time the form renders.
+    setTimeout(apply, 300);
 }

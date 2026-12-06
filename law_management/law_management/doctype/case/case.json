@@ -8,21 +8,22 @@
     "field_order": [
         "case_section",
         "case_title",
+        "reference_number",
+        "reference_type",
         "client",
+        "case_lead",
+        "read_only_ojcx",
+        "case_main_column_break",
         "status",
         "billing_type",
         "currency",
-        "case_lead",
-        "read_only_ojcx",
-        "reference_number",
-        "description",
-        "team_section",
-        "team_members",
-        "court_details_section",
-        "court_appearance_needed",
-        "court_appearances",
+        "case_label",
         "fixed_fee_configuration_section",
         "total_fee",
+        "payment_structure",
+        "fixed_fee_ready_to_bill",
+        "fixed_fee_legal_bill",
+        "fixed_fee_column_break",
         "has_success_fee",
         "success_fee_base",
         "success_fee_percentage",
@@ -31,41 +32,49 @@
         "success_fee_confirmed_by",
         "success_fee_confirmed_on",
         "success_fee_legal_bill",
-        "payment_structure",
-        "fixed_fee_ready_to_bill",
-        "fixed_fee_legal_bill",
+        "milestones_section",
         "milestones",
-        "timesheet_section",
-        "time_logs",
         "retainer_configuration_section",
         "retainer_amount",
-        "retainer_duration",
         "total_retainer_hours",
+        "retainer_duration",
+        "retainer_column_break",
         "payment_frequency",
         "payment_start_date",
-        "generate_retainer_schedule_btn",
         "payment_end_date",
+        "generate_retainer_schedule_btn",
+        "retainer_schedule_section",
         "retainer_schedules",
         "hourly_billing_configuration_section",
         "non_retainer_hourly_rate",
         "payment_terms",
         "billing_frequency",
+        "hourly_column_break",
         "minimum_billing_increment_minutes",
         "contingency_billing_configuration_section",
-        "column_break_akzs",
         "percentage_of_recovery",
         "settlement_amount",
         "expense_handling",
         "approved_contingency_expenses",
+        "contingency_outcome_confirmed",
+        "contingency_confirmed_by",
+        "contingency_confirmed_on",
+        "contingency_inputs_column_break",
         "contingency_fee_base",
         "contingency_fee_amount",
         "contingency_expense_reimbursement",
         "contingency_invoice_total",
         "contingency_client_net_recovery",
-        "contingency_outcome_confirmed",
-        "contingency_confirmed_by",
-        "contingency_confirmed_on",
-        "contingency_legal_bill"
+        "contingency_legal_bill",
+        "description_section",
+        "description",
+        "team_section",
+        "team_members",
+        "timesheet_section",
+        "time_logs",
+        "court_details_section",
+        "court_appearance_needed",
+        "court_appearances"
     ],
     "fields": [
         {
@@ -81,12 +90,48 @@
             "reqd": 1
         },
         {
+            "fieldname": "reference_number",
+            "fieldtype": "Data",
+            "label": "Reference No.",
+            "in_standard_filter": 1,
+            "bold": 1,
+            "no_copy": 1,
+            "description": "From the engagement letter, e.g. TBeST/EL/003/2026. Must be unique."
+        },
+        {
+            "fieldname": "reference_type",
+            "fieldtype": "Select",
+            "label": "Reference Type",
+            "options": "\nEL\nELR",
+            "in_list_view": 1,
+            "in_standard_filter": 1,
+            "description": "Filled in from the Reference No. when it contains EL or ELR."
+        },
+        {
             "fieldname": "client",
             "fieldtype": "Link",
             "in_list_view": 1,
             "label": "Client",
             "options": "Customer",
             "reqd": 1
+        },
+        {
+            "default": "__user",
+            "fieldname": "case_lead",
+            "fieldtype": "Link",
+            "label": "Case Lead",
+            "options": "User"
+        },
+        {
+            "fetch_from": "case_lead.full_name",
+            "fieldname": "read_only_ojcx",
+            "fieldtype": "Read Only",
+            "label": "Lead Name",
+            "read_only": 1
+        },
+        {
+            "fieldname": "case_main_column_break",
+            "fieldtype": "Column Break"
         },
         {
             "default": "Draft",
@@ -116,60 +161,16 @@
             "reqd": 1
         },
         {
-            "default": "__user",
-            "fieldname": "case_lead",
-            "fieldtype": "Link",
-            "label": "Case Lead",
-            "options": "User"
-        },
-        {
-            "fetch_from": "case_lead.full_name",
-            "fieldname": "read_only_ojcx",
-            "fieldtype": "Read Only",
-            "label": "Lead Name",
-            "read_only": 1
-        },
-        {
-            "fieldname": "reference_number",
+            "fieldname": "case_label",
             "fieldtype": "Data",
-            "label": "Reference Number"
+            "label": "Reference No.",
+            "hidden": 1,
+            "read_only": 1,
+            "no_copy": 1,
+            "search_index": 1
         },
         {
-            "fieldname": "description",
-            "fieldtype": "Text Editor",
-            "label": "Description"
-        },
-        {
-            "fieldname": "team_section",
-            "fieldtype": "Section Break",
-            "label": "Team"
-        },
-        {
-            "fieldname": "team_members",
-            "fieldtype": "Table",
-            "label": "Team Members",
-            "options": "Case Member"
-        },
-        {
-            "fieldname": "court_details_section",
-            "fieldtype": "Section Break",
-            "label": "Court Details"
-        },
-        {
-            "default": "0",
-            "fieldname": "court_appearance_needed",
-            "fieldtype": "Check",
-            "label": "Court Appearance Needed?"
-        },
-        {
-            "depends_on": "eval:doc.court_appearance_needed",
-            "fieldname": "court_appearances",
-            "fieldtype": "Table",
-            "label": "Court Appearances",
-            "options": "Court Appearance"
-        },
-        {
-            "depends_on": "eval:doc.billing_type == 'Fixed Fee'\r\n",
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee'",
             "fieldname": "fixed_fee_configuration_section",
             "fieldtype": "Section Break",
             "label": "Fixed Fee Configuration"
@@ -178,7 +179,35 @@
             "fieldname": "total_fee",
             "fieldtype": "Currency",
             "label": "Total Fee",
-            "options": "currency"
+            "options": "currency",
+            "mandatory_depends_on": "eval:doc.billing_type == 'Fixed Fee'"
+        },
+        {
+            "fieldname": "payment_structure",
+            "fieldtype": "Select",
+            "label": "Payment Structure",
+            "options": "Upfront\nMilestones\nCompletion"
+        },
+        {
+            "default": "0",
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.payment_structure != 'Milestones'",
+            "description": "A Legal Partner or System Manager must approve the agreed fixed fee before invoicing.",
+            "fieldname": "fixed_fee_ready_to_bill",
+            "fieldtype": "Check",
+            "label": "Ready to Bill"
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.payment_structure != 'Milestones'",
+            "fieldname": "fixed_fee_legal_bill",
+            "fieldtype": "Link",
+            "label": "Fixed Fee Legal Bill",
+            "no_copy": 1,
+            "options": "Legal Bill",
+            "read_only": 1
+        },
+        {
+            "fieldname": "fixed_fee_column_break",
+            "fieldtype": "Column Break"
         },
         {
             "default": "0",
@@ -245,27 +274,10 @@
             "read_only": 1
         },
         {
-            "fieldname": "payment_structure",
-            "fieldtype": "Select",
-            "label": "Payment Structure",
-            "options": "Upfront\nMilestones\nCompletion"
-        },
-        {
-            "default": "0",
-            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.payment_structure != 'Milestones'",
-            "description": "A Legal Partner or System Manager must approve the agreed fixed fee before invoicing.",
-            "fieldname": "fixed_fee_ready_to_bill",
-            "fieldtype": "Check",
-            "label": "Ready to Bill"
-        },
-        {
-            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.payment_structure != 'Milestones'",
-            "fieldname": "fixed_fee_legal_bill",
-            "fieldtype": "Link",
-            "label": "Fixed Fee Legal Bill",
-            "no_copy": 1,
-            "options": "Legal Bill",
-            "read_only": 1
+            "fieldname": "milestones_section",
+            "fieldtype": "Section Break",
+            "label": "Milestones",
+            "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.payment_structure == 'Milestones'"
         },
         {
             "depends_on": "eval:doc.billing_type == 'Fixed Fee' && doc.payment_structure == 'Milestones'",
@@ -275,20 +287,7 @@
             "options": "Case Milestone"
         },
         {
-            "fieldname": "timesheet_section",
-            "fieldtype": "Section Break",
-            "label": "Timesheets",
-            "depends_on": "eval:doc.billing_type == 'Retainer' || doc.billing_type == 'Hourly'"
-        },
-        {
-            "fieldname": "time_logs",
-            "fieldtype": "Table",
-            "label": "Time Logs",
-            "options": "Case Time Log",
-            "depends_on": "eval:doc.billing_type == 'Retainer' || doc.billing_type == 'Hourly'"
-        },
-        {
-            "depends_on": "eval:doc.billing_type == 'Retainer'\r\n",
+            "depends_on": "eval:doc.billing_type == 'Retainer'",
             "fieldname": "retainer_configuration_section",
             "fieldtype": "Section Break",
             "label": "Retainer Configuration"
@@ -301,6 +300,12 @@
             "options": "currency"
         },
         {
+            "fieldname": "total_retainer_hours",
+            "fieldtype": "Float",
+            "label": "Total Hours",
+            "mandatory_depends_on": "eval:doc.billing_type == 'Retainer'\r\n"
+        },
+        {
             "default": "1",
             "fieldname": "retainer_duration",
             "fieldtype": "Int",
@@ -308,10 +313,8 @@
             "mandatory_depends_on": "eval:doc.billing_type == 'Retainer'\r\n"
         },
         {
-            "fieldname": "total_retainer_hours",
-            "fieldtype": "Float",
-            "label": "Total Hours",
-            "mandatory_depends_on": "eval:doc.billing_type == 'Retainer'\r\n"
+            "fieldname": "retainer_column_break",
+            "fieldtype": "Column Break"
         },
         {
             "fieldname": "payment_frequency",
@@ -327,15 +330,21 @@
             "mandatory_depends_on": "eval:doc.billing_type == 'Retainer'\r\n"
         },
         {
+            "fieldname": "payment_end_date",
+            "fieldtype": "Date",
+            "label": "Payment End Date",
+            "read_only": 1
+        },
+        {
             "fieldname": "generate_retainer_schedule_btn",
             "fieldtype": "Button",
             "label": "Generate Schedule"
         },
         {
-            "fieldname": "payment_end_date",
-            "fieldtype": "Date",
-            "label": "Payment End Date",
-            "read_only": 1
+            "fieldname": "retainer_schedule_section",
+            "fieldtype": "Section Break",
+            "label": "Retainer Periods",
+            "depends_on": "eval:doc.billing_type == 'Retainer'"
         },
         {
             "fieldname": "retainer_schedules",
@@ -344,7 +353,7 @@
             "options": "Retainer Schedule"
         },
         {
-            "depends_on": "eval:doc.billing_type == 'Hourly'\r\n",
+            "depends_on": "eval:doc.billing_type == 'Hourly'",
             "fieldname": "hourly_billing_configuration_section",
             "fieldtype": "Section Break",
             "label": "Hourly Billing Configuration"
@@ -374,21 +383,20 @@
             "reqd": 1
         },
         {
+            "fieldname": "hourly_column_break",
+            "fieldtype": "Column Break"
+        },
+        {
             "default": "6",
             "fieldname": "minimum_billing_increment_minutes",
             "fieldtype": "Int",
             "label": "Minimum Billing Increment (minutes)"
         },
         {
-            "depends_on": "eval:doc.billing_type == 'Contingency'\r\n",
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
             "fieldname": "contingency_billing_configuration_section",
             "fieldtype": "Section Break",
             "label": "Contingency Billing Configuration"
-        },
-        {
-            "fieldname": "column_break_akzs",
-            "fieldtype": "Column Break",
-            "mandatory_depends_on": "eval:doc.billing_type == 'Contingency'"
         },
         {
             "description": "Percentage of settlement/judgment to be paid as fee",
@@ -418,6 +426,35 @@
             "fieldtype": "Currency",
             "label": "Approved Case Expenses",
             "options": "currency"
+        },
+        {
+            "default": "0",
+            "depends_on": "eval:doc.billing_type == 'Contingency'",
+            "description": "A Legal Partner or System Manager confirms the final recovery and approved expenses before invoicing.",
+            "fieldname": "contingency_outcome_confirmed",
+            "fieldtype": "Check",
+            "label": "Recovery Outcome Confirmed"
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency' && doc.contingency_outcome_confirmed",
+            "fieldname": "contingency_confirmed_by",
+            "fieldtype": "Link",
+            "label": "Confirmed By",
+            "no_copy": 1,
+            "options": "User",
+            "read_only": 1
+        },
+        {
+            "depends_on": "eval:doc.billing_type == 'Contingency' && doc.contingency_outcome_confirmed",
+            "fieldname": "contingency_confirmed_on",
+            "fieldtype": "Datetime",
+            "label": "Confirmed On",
+            "no_copy": 1,
+            "read_only": 1
+        },
+        {
+            "fieldname": "contingency_inputs_column_break",
+            "fieldtype": "Column Break"
         },
         {
             "depends_on": "eval:doc.billing_type == 'Contingency'",
@@ -460,31 +497,6 @@
             "read_only": 1
         },
         {
-            "default": "0",
-            "depends_on": "eval:doc.billing_type == 'Contingency'",
-            "description": "A Legal Partner or System Manager confirms the final recovery and approved expenses before invoicing.",
-            "fieldname": "contingency_outcome_confirmed",
-            "fieldtype": "Check",
-            "label": "Recovery Outcome Confirmed"
-        },
-        {
-            "depends_on": "eval:doc.billing_type == 'Contingency' && doc.contingency_outcome_confirmed",
-            "fieldname": "contingency_confirmed_by",
-            "fieldtype": "Link",
-            "label": "Confirmed By",
-            "no_copy": 1,
-            "options": "User",
-            "read_only": 1
-        },
-        {
-            "depends_on": "eval:doc.billing_type == 'Contingency' && doc.contingency_outcome_confirmed",
-            "fieldname": "contingency_confirmed_on",
-            "fieldtype": "Datetime",
-            "label": "Confirmed On",
-            "no_copy": 1,
-            "read_only": 1
-        },
-        {
             "depends_on": "eval:doc.billing_type == 'Contingency'",
             "fieldname": "contingency_legal_bill",
             "fieldtype": "Link",
@@ -492,12 +504,65 @@
             "no_copy": 1,
             "options": "Legal Bill",
             "read_only": 1
+        },
+        {
+            "fieldname": "description_section",
+            "fieldtype": "Section Break"
+        },
+        {
+            "fieldname": "description",
+            "fieldtype": "Text Editor",
+            "label": "Description"
+        },
+        {
+            "fieldname": "team_section",
+            "fieldtype": "Section Break",
+            "label": "Team"
+        },
+        {
+            "fieldname": "team_members",
+            "fieldtype": "Table",
+            "label": "Team Members",
+            "options": "Case Member"
+        },
+        {
+            "fieldname": "timesheet_section",
+            "fieldtype": "Section Break",
+            "label": "Timesheets",
+            "depends_on": "eval:!doc.__islocal && (doc.billing_type == 'Retainer' || doc.billing_type == 'Hourly')"
+        },
+        {
+            "fieldname": "time_logs",
+            "fieldtype": "Table",
+            "label": "Time Logs",
+            "options": "Case Time Log",
+            "depends_on": "eval:doc.billing_type == 'Retainer' || doc.billing_type == 'Hourly'"
+        },
+        {
+            "fieldname": "court_details_section",
+            "fieldtype": "Section Break",
+            "label": "Court Details",
+            "collapsible": 1,
+            "collapsible_depends_on": "eval:doc.court_appearance_needed"
+        },
+        {
+            "default": "0",
+            "fieldname": "court_appearance_needed",
+            "fieldtype": "Check",
+            "label": "Court Appearance Needed?"
+        },
+        {
+            "depends_on": "eval:doc.court_appearance_needed",
+            "fieldname": "court_appearances",
+            "fieldtype": "Table",
+            "label": "Court Appearances",
+            "options": "Court Appearance"
         }
     ],
     "grid_page_length": 50,
     "index_web_pages_for_search": 1,
     "links": [],
-    "modified": "2025-11-22 12:46:26.002139",
+    "modified": "2026-12-06 13:00:00.000000",
     "modified_by": "Administrator",
     "module": "Law Management",
     "name": "Case",
@@ -521,19 +586,26 @@
             "print": 1,
             "read": 1,
             "report": 1,
-            "role": "Legal Finance"
+            "role": "Legal Finance",
+            "write": 1,
+            "create": 1
         },
         {
             "export": 1,
             "print": 1,
             "read": 1,
             "report": 1,
-            "role": "HR Manager"
+            "role": "HR Manager",
+            "write": 1,
+            "create": 1
         }
     ],
     "row_format": "Dynamic",
     "rows_threshold_for_grid_search": 20,
     "sort_field": "modified",
     "sort_order": "DESC",
-    "states": []
+    "states": [],
+    "title_field": "case_label",
+    "show_title_field_in_link": 1,
+    "search_fields": "reference_number,case_title,client"
 }

@@ -88,23 +88,25 @@ class TestCase(unittest.TestCase):
 				case_controller.has_permission(doc, ptype="delete", user="finance@example.com")
 			)
 
-	def test_hr_manager_cannot_create_case(self):
+	def test_hr_manager_can_create_case(self):
 		doc = Mock()
 		doc.is_new.return_value = True
 
 		with patch.object(case_controller.frappe, "get_roles", return_value=["HR Manager"]):
-			self.assertFalse(
+			self.assertTrue(
 				case_controller.has_permission(doc, ptype="create", user="hr@example.com")
 			)
 
-	def test_legal_finance_cannot_delete_existing_case(self):
-		doc = Mock()
-		doc.is_new.return_value = False
+	def test_finance_roles_cannot_delete_existing_case(self):
+		for role in ("Legal Finance", "HR Manager"):
+			with self.subTest(role=role):
+				doc = Mock()
+				doc.is_new.return_value = False
 
-		with patch.object(case_controller.frappe, "get_roles", return_value=["Legal Finance"]):
-			self.assertFalse(
-				case_controller.has_permission(doc, ptype="delete", user="finance@example.com")
-			)
+				with patch.object(case_controller.frappe, "get_roles", return_value=[role]):
+					self.assertFalse(
+						case_controller.has_permission(doc, ptype="delete", user="office@example.com")
+					)
 
 	def test_finance_roles_can_read_existing_case(self):
 		for role in ("Legal Finance", "HR Manager"):
@@ -121,14 +123,14 @@ class TestCase(unittest.TestCase):
 						)
 					)
 
-	def test_finance_roles_cannot_write_case(self):
+	def test_finance_roles_can_edit_existing_case(self):
 		for role in ("Legal Finance", "HR Manager"):
 			with self.subTest(role=role):
 				doc = Mock()
 				doc.is_new.return_value = False
 
 				with patch.object(case_controller.frappe, "get_roles", return_value=[role]):
-					self.assertFalse(
+					self.assertTrue(
 						case_controller.has_permission(
 							doc,
 							ptype="write",
@@ -233,76 +235,82 @@ class TestCase(unittest.TestCase):
 					case_controller._validate_case_team_changes(previous, current, user)
 
 
-class TestCaseTeamAdditionsByFinanceAndHR(unittest.TestCase):
-	original = [frappe._dict(user="associate@example.com", role="Associate", billing_rate=200)]
-
-	def test_finance_and_hr_can_add_case_team_members(self):
-		current = [
-			*self.original,
-			frappe._dict(user="junior@example.com", role="Junior Associate", billing_rate=150),
-		]
-		for roles in (["Legal Finance"], ["HR Manager"], ["HR Manager", "Legal Finance"]):
-			with self.subTest(roles=roles):
-				with patch.object(case_controller.frappe, "get_roles", return_value=roles):
-					case_controller._validate_case_team_changes(self.original, current, "finance@example.com")
-
-	def test_finance_and_hr_cannot_remove_or_edit_case_team_members(self):
+class TestCaseTeamManagementByFinanceAndHR(unittest.TestCase):
+	def test_finance_and_hr_can_add_remove_and_edit_case_team_members(self):
+		original = [frappe._dict(user="associate@example.com", role="Associate", billing_rate=200)]
 		changes = {
+			"add": [*original, frappe._dict(user="junior@example.com", role="Junior Associate", billing_rate=150)],
 			"remove": [],
-			"role": [frappe._dict(user="associate@example.com", role="Senior Associate", billing_rate=200)],
 			"rate": [frappe._dict(user="associate@example.com", role="Associate", billing_rate=230)],
-			"swap": [frappe._dict(user="junior@example.com", role="Junior Associate", billing_rate=150)],
 		}
-		for change_type, changed_team in changes.items():
-			with self.subTest(change_type=change_type):
-				with (
-					patch.object(case_controller.frappe, "get_roles", return_value=["Legal Finance", "HR Manager"]),
-					patch.object(case_controller.frappe, "throw", side_effect=case_controller.frappe.PermissionError),
-				):
-					with self.assertRaises(case_controller.frappe.PermissionError):
-						case_controller._validate_case_team_changes(
-							self.original, changed_team, "finance@example.com"
-						)
+		for roles in (["Legal Finance"], ["HR Manager"]):
+			for change_type, changed_team in changes.items():
+				with self.subTest(roles=roles, change_type=change_type):
+					with patch.object(case_controller.frappe, "get_roles", return_value=roles):
+						case_controller._validate_case_team_changes(original, changed_team, "office@example.com")
 
-	def _run_add(self, session_roles, member_roles=("Legal Associate",), enabled=1, existing=None):
-		doc = Mock()
-		doc.team_members = existing or []
-		session = Mock(user="finance@example.com")
+class TestCaseReferenceNumber(unittest.TestCase):
+	def test_detects_el_and_elr_in_any_layout(self):
+		cases = {
+			"TBeST/EL/003/2026": "EL",
+			"TBeST/ELR/003/2026": "ELR",
+			"tbest-elr-12-2026": "ELR",
+			"EL 7 / 2026": "EL",
+			"ELR003/2026": "ELR",
+			"TBeST/0001": None,
+			"69": None,
+			"TBeST/HELP/1": None,
+			"": None,
+			None: None,
+		}
+		for reference, expected in cases.items():
+			with self.subTest(reference=reference):
+				self.assertEqual(case_controller.detect_reference_type(reference), expected)
 
-		def get_roles(user=None):
-			return list(member_roles) if user == "junior@example.com" else list(session_roles)
+	def test_uniqueness_ignores_case_and_spaces(self):
+		self.assertEqual(
+			case_controller.normalize_reference_number(" tbest/el/003 /2026 "),
+			case_controller.normalize_reference_number("TBeST/EL/003/2026"),
+		)
 
+	def test_label_falls_back_to_title_never_id(self):
+		self.assertEqual(case_controller.get_case_label(" TBeST/EL/003/2026 ", "Merger"), "TBeST/EL/003/2026")
+		self.assertEqual(case_controller.get_case_label(None, "Merger"), "Merger")
+
+	def _validate(self, reference_number, reference_type=None, is_new=True, changed=True, duplicate=None):
+		doc = case_controller.Case.__new__(case_controller.Case)
+		doc.__dict__.update(
+			name="CASE-2026-00001", reference_number=reference_number, reference_type=reference_type, case_title="Merger"
+		)
+		doc.is_new = lambda: is_new
+		doc.has_value_changed = lambda field: changed
 		with (
-			patch.object(case_controller.frappe, "session", session),
-			patch.object(case_controller.frappe, "get_roles", side_effect=get_roles),
-			patch.object(case_controller.frappe, "db", Mock(get_value=Mock(return_value=enabled))),
-			patch.object(case_controller.frappe, "get_doc", return_value=doc),
+			patch.object(case_controller, "_find_duplicate_reference", return_value=duplicate),
+			patch.object(case_controller.frappe, "db", Mock(get_value=Mock(return_value="Other Case"))),
 			patch.object(case_controller.frappe, "throw", side_effect=case_controller.frappe.ValidationError),
-			patch.object(case_controller, "_lock_case"),
 		):
-			# Bypass the whitelist type-check wrapper, which needs a live request/site.
-			case_controller.add_case_team_member.__wrapped__("CASE-1", "junior@example.com", "Junior Associate")
+			doc.validate_reference_number()
 		return doc
 
-	def test_finance_add_saves_with_standard_rate(self):
-		doc = self._run_add(["Legal Finance"])
-		doc.check_permission.assert_called_once_with("read")
-		doc.append.assert_called_once_with(
-			"team_members",
-			{"user": "junior@example.com", "role": "Junior Associate", "currency": "USD", "billing_rate": 150},
-		)
-		doc.save.assert_called_once_with(ignore_permissions=True)
+	def test_new_case_requires_reference_number(self):
+		with self.assertRaises(case_controller.frappe.ValidationError):
+			self._validate("  ")
 
-	def test_add_rejected_for_other_roles_non_legal_users_and_duplicates(self):
-		cases = {
-			"associate caller": dict(session_roles=["Legal Associate"]),
-			"non-legal member": dict(session_roles=["HR Manager"], member_roles=("Employee",)),
-			"disabled member": dict(session_roles=["HR Manager"], enabled=0),
-			"duplicate": dict(
-				session_roles=["Legal Finance"], existing=[frappe._dict(user="junior@example.com")]
-			),
-		}
-		for label, kwargs in cases.items():
-			with self.subTest(label):
-				with self.assertRaises((case_controller.frappe.ValidationError, case_controller.frappe.PermissionError)):
-					self._run_add(**kwargs)
+	def test_reference_type_is_detected_and_label_set(self):
+		doc = self._validate(" TBeST/ELR/003/2026 ", reference_type="EL")
+		self.assertEqual(doc.reference_type, "ELR")
+		self.assertEqual(doc.reference_number, "TBeST/ELR/003/2026")
+		self.assertEqual(doc.case_label, "TBeST/ELR/003/2026")
+
+	def test_unrecognised_format_needs_reference_type_picked(self):
+		with self.assertRaises(case_controller.frappe.ValidationError):
+			self._validate("69")
+		self.assertEqual(self._validate("69", reference_type="EL").reference_type, "EL")
+
+	def test_duplicate_reference_number_is_rejected(self):
+		with self.assertRaises(case_controller.frappe.ValidationError):
+			self._validate("TBeST/EL/003/2026", duplicate="CASE-2026-00002")
+
+	def test_old_case_without_reference_still_saves_when_reference_untouched(self):
+		doc = self._validate(None, is_new=False, changed=False)
+		self.assertEqual(doc.case_label, "Merger")

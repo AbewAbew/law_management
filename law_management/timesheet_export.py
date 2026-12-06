@@ -195,9 +195,8 @@ def download_case_timesheets(case, schedule_name=None, file_format="pdf"):
 		frappe.throw(_("Unsupported export format: {0}").format(file_format))
 
 	meta = [
-		(_("Case"), case_doc.name),
+		(_("Reference No."), case_doc.get("reference_number") or ""),
 		(_("Case Title"), case_doc.get("case_title") or ""),
-		(_("EL No. / Reference"), case_doc.get("reference_number") or ""),
 		(_("Client"), case_doc.get("client") or case_doc.get("customer") or ""),
 		(_("Period"), period_label),
 		(_("Generated"), format_export_date(nowdate())),
@@ -216,10 +215,12 @@ def get_timesheet_report_rows(filters=None):
 	case_filters = {}
 	if filters.get("case"):
 		case_filters["name"] = filters.case
+	if filters.get("reference_type"):
+		case_filters["reference_type"] = filters.reference_type
 	cases = frappe.get_list(
 		"Case",
 		filters=case_filters,
-		fields=["name", "case_title", "reference_number"],
+		fields=["name", "case_title", "reference_number", "reference_type"],
 		limit_page_length=0,
 	)
 	if not cases:
@@ -253,9 +254,8 @@ def get_timesheet_report_rows(filters=None):
 				"case": log.parent,
 				"reference_number": case.reference_number or "",
 				"case_title": case.case_title or "",
-				"case_label": " - ".join(
-					part for part in (case.reference_number or log.parent, case.case_title) if part
-				),
+				# The internal Case ID is never shown; fall back to the title only.
+				"case_label": " - ".join(part for part in (case.reference_number, case.case_title) if part),
 				"user": names.get(log.user) or log.user or "",
 				"activity_type": log.activity_type or "",
 				"hours": cint(log.log_hours),
@@ -275,7 +275,12 @@ def download_timesheet_report_pdf(filters=None):
 	meta = [
 		(_("From"), format_export_date(filters.get("from_date"))),
 		(_("To"), format_export_date(filters.get("to_date"))),
-		(_("Case"), filters.get("case") or _("All accessible Cases")),
+		(
+			_("Case"),
+			(frappe.db.get_value("Case", filters.case, "case_label") if filters.get("case") else None)
+			or _("All accessible Cases"),
+		),
+		(_("Reference Type"), filters.get("reference_type") or ""),
 		(_("User"), filters.get("user") or _("All")),
 		(_("Generated"), format_export_date(nowdate())),
 	]

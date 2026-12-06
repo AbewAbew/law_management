@@ -2,7 +2,7 @@ import frappe
 from frappe.permissions import add_permission, update_permission_property
 
 # Legal Finance may open new Cases. Write is required for the new-Case form to be
-# editable; Case.has_permission keeps saved Cases read-only for Finance.
+# editable. (Saved Cases are now editable too: see allow_finance_hr_case_editing.)
 CASE_PERMISSIONS = {
 	"read": 1,
 	"create": 1,

@@ -9,8 +9,7 @@ from law_management.timesheet_export import get_timesheet_report_rows
 def execute(filters=None):
 	columns = [
 		{"label": _("Date"), "fieldname": "date", "fieldtype": "Data", "width": 140},
-		{"label": _("Case"), "fieldname": "case", "fieldtype": "Link", "options": "Case", "width": 140},
-		{"label": _("EL No. / Reference"), "fieldname": "reference_number", "fieldtype": "Data", "width": 130},
+		{"label": _("Reference No."), "fieldname": "reference_number", "fieldtype": "Data", "width": 170},
 		{"label": _("Case Title"), "fieldname": "case_title", "fieldtype": "Data", "width": 180},
 		{"label": _("User"), "fieldname": "user", "fieldtype": "Data", "width": 150},
 		{"label": _("Activity Type"), "fieldname": "activity_type", "fieldtype": "Data", "width": 140},

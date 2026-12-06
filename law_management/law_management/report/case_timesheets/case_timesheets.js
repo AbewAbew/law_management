@@ -17,9 +17,15 @@ frappe.query_reports["Case Timesheets"] = {
         },
         {
             fieldname: "case",
-            label: __("Case"),
+            label: __("Reference No."),
             fieldtype: "Link",
             options: "Case"
+        },
+        {
+            fieldname: "reference_type",
+            label: __("Reference Type"),
+            fieldtype: "Select",
+            options: "\nEL\nELR"
         },
         {
             fieldname: "user",

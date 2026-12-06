@@ -3,7 +3,7 @@
 
 import json
 import math
-from collections import Counter
+import re
 
 import frappe
 from frappe.model.document import Document
@@ -26,12 +26,10 @@ SUPPORTED_CASE_CURRENCIES = {"USD", "ETB"}
 CASE_LEAD_ROLES = ("Legal Partner", "Legal Associate")
 LEGAL_TEAM_ROLES = ("Legal Partner", "Legal Associate", "Legal Paralegal")
 CASE_INVOICE_ROLES = {"HR Manager", "Legal Finance", "Legal Partner", "System Manager"}
-CASE_READ_ONLY_ROLES = {"HR Manager", "Legal Finance"}
-CASE_CREATE_ONLY_ROLES = {"Legal Finance"}
-CASE_TEAM_MANAGEMENT_ROLES = {"Legal Partner", "System Manager"}
-# Finance and HR can add people to a Case team, but not remove or edit them.
-CASE_TEAM_ADD_ROLES = {"Legal Finance", "HR Manager"}
-CASE_MEMBER_ROLES = ("Partner", "Senior Associate", "Associate", "Junior Associate", "Finance")
+# Finance and HR open Cases and correct them; they cannot delete Cases.
+CASE_OFFICE_ROLES = {"Legal Finance", "HR Manager"}
+CASE_OFFICE_PTYPES = ("read", "write", "create", "report", "export", "print")
+CASE_TEAM_MANAGEMENT_ROLES = {"Legal Partner", "System Manager", "Legal Finance", "HR Manager"}
 FIXED_FEE_APPROVAL_ROLES = {"Legal Partner", "System Manager"}
 EXCLUDED_USER_LINKS = ("Administrator", "Guest")
 LEGAL_DEPARTMENT_NAME = "Legal"
@@ -192,31 +190,12 @@ def _validate_case_team_changes(previous_members, current_members, user=None):
 		return
 
 	user = user or frappe.session.user
-	roles = frappe.get_roles(user)
-	if user == "Administrator" or CASE_TEAM_MANAGEMENT_ROLES.intersection(roles):
-		return
-
-	if CASE_TEAM_ADD_ROLES.intersection(roles) and _is_team_addition_only(previous_members, current_members):
+	if user == "Administrator" or CASE_TEAM_MANAGEMENT_ROLES.intersection(frappe.get_roles(user)):
 		return
 
 	frappe.throw(
-		"Only Legal Partners and System Managers can remove or edit Case Team Members. "
-		"Legal Finance and HR Managers can only add new members.",
+		"Only Legal Partners, Legal Finance, HR Managers, and System Managers can add, remove, or edit Case Team Members.",
 		frappe.PermissionError,
-	)
-
-
-def _is_team_addition_only(previous_members, current_members):
-	"""True when every existing member row is still present, unchanged."""
-	remaining = Counter(_get_case_team_signature(current_members))
-	remaining.subtract(Counter(_get_case_team_signature(previous_members)))
-	return all(count >= 0 for count in remaining.values())
-
-
-def _can_add_case_team_members(user=None):
-	user = user or frappe.session.user
-	return user == "Administrator" or bool(
-		(CASE_TEAM_MANAGEMENT_ROLES | CASE_TEAM_ADD_ROLES).intersection(frappe.get_roles(user))
 	)
 
 
@@ -491,6 +470,41 @@ def _get_time_logs_for_schedule(time_logs, schedule):
 	]
 
 
+REFERENCE_TYPES = ("ELR", "EL")  # longest first so "ELR" is not read as "EL"
+_REFERENCE_TYPE_PATTERN = re.compile(r"(?<![A-Z])(ELR|EL)(?![A-Z])")
+
+
+def normalize_reference_number(value):
+	"""Comparison key for uniqueness: case and whitespace do not matter."""
+	return re.sub(r"\s+", "", value or "").upper()
+
+
+def detect_reference_type(reference_number):
+	"""EL / ELR from a reference like TBeST/EL/003/2026, in any reasonable layout."""
+	match = _REFERENCE_TYPE_PATTERN.search((reference_number or "").upper())
+	return match.group(1) if match else None
+
+
+def get_case_label(reference_number, case_title=None):
+	return (reference_number or "").strip() or (case_title or "").strip()
+
+
+def _find_duplicate_reference(reference_number, exclude_name=None):
+	key = normalize_reference_number(reference_number)
+	if not key:
+		return None
+	rows = frappe.db.sql(
+		"""
+		SELECT name FROM `tabCase`
+		WHERE UPPER(REPLACE(REPLACE(REPLACE(IFNULL(reference_number, ''), ' ', ''), '\t', ''), '\n', '')) = %s
+		AND name != %s
+		LIMIT 1
+		""",
+		(key, exclude_name or ""),
+	)
+	return rows[0][0] if rows else None
+
+
 def _lock_case(case_name):
 	frappe.db.sql("SELECT name FROM `tabCase` WHERE name = %s FOR UPDATE", (case_name,))
 
@@ -498,6 +512,7 @@ def _lock_case(case_name):
 class Case(Document):
 	def validate(self):
 		self.currency = _get_document_currency(self)
+		self.validate_reference_number()
 
 		self.set_child_table_currencies()
 		self.validate_team_member_changes()
@@ -535,6 +550,30 @@ class Case(Document):
 
 		if self.billing_type == "Retainer":
 			self.update_retainer_hours_from_logs()
+
+	def validate_reference_number(self):
+		self.reference_number = (self.reference_number or "").strip() or None
+		changed = self.is_new() or self.has_value_changed("reference_number")
+
+		if changed and not self.reference_number:
+			frappe.throw("Reference No. is required. Copy it from the engagement letter, e.g. TBeST/EL/003/2026.")
+
+		detected = detect_reference_type(self.reference_number)
+		if detected:
+			self.reference_type = detected
+		elif changed and not self.reference_type:
+			frappe.throw("Select the Reference Type (EL or ELR) for this Reference No.")
+
+		if changed and self.reference_number:
+			duplicate = _find_duplicate_reference(self.reference_number, self.name)
+			if duplicate:
+				duplicate_label = frappe.db.get_value("Case", duplicate, "case_title") or ""
+				frappe.throw(
+					f"Reference No. {self.reference_number} is already used by another Case"
+					f"{': ' + duplicate_label if duplicate_label else ''}."
+				)
+
+		self.case_label = get_case_label(self.reference_number, self.case_title)
 
 	def validate_team_member_changes(self):
 		if self.is_new():
@@ -1009,39 +1048,6 @@ def get_lawyer_users(doctype, txt, searchfield, start, page_len, filters):
 @frappe.whitelist()
 def get_legal_team_users(doctype, txt, searchfield, start, page_len, filters):
 	return _get_users_with_roles(LEGAL_TEAM_ROLES, txt, start, page_len)
-
-
-@frappe.whitelist()
-def add_case_team_member(case, user, role, billing_rate=None):
-	"""Add one member to a saved Case. Used by Finance/HR, who otherwise only read Cases."""
-	if not _can_add_case_team_members():
-		frappe.throw(
-			"Only Legal Partners, Legal Finance, HR Managers, and System Managers can add Case Team Members.",
-			frappe.PermissionError,
-		)
-
-	if role not in CASE_MEMBER_ROLES:
-		frappe.throw(f"Invalid team role: {role}")
-
-	user_roles = set(frappe.get_roles(user))
-	if not frappe.db.get_value("User", user, "enabled") or not user_roles.intersection(LEGAL_TEAM_ROLES):
-		frappe.throw(f"{user} is not an enabled Legal Partner, Associate, or Paralegal.")
-
-	_lock_case(case)
-	doc = frappe.get_doc("Case", case)
-	doc.check_permission("read")
-
-	if any(member.user == user for member in doc.team_members or []):
-		frappe.throw(f"{user} is already on this Case team.")
-
-	rate = flt(billing_rate) if billing_rate not in (None, "") else _get_standard_billing_rate(role)
-	doc.append(
-		"team_members",
-		{"user": user, "role": role, "currency": DEFAULT_CURRENCY, "billing_rate": rate},
-	)
-	# Finance/HR have read-only access to saved Cases; validate() still limits them to additions.
-	doc.save(ignore_permissions=True)
-	return {"modified": doc.modified}
 
 
 @frappe.whitelist()
@@ -1732,13 +1738,10 @@ def has_permission(doc, ptype="read", user=None, debug=False):
 	if "Legal Partner" in roles or "System Manager" in roles:
 		return True
 
-	# 2. Legal Finance can open new Cases (client, billing terms, lead) but, like
-	# HR Managers, can only read them once saved. Partners take over from there.
-	if CASE_CREATE_ONLY_ROLES.intersection(roles) and doc.is_new():
-		return ptype in ("create", "read", "write")
-
-	if CASE_READ_ONLY_ROLES.intersection(roles):
-		return ptype == "read" and not doc.is_new()
+	# 2. Legal Finance and HR Managers open Cases and can correct them later,
+	# but cannot delete them. Partner-only approvals are checked in validate().
+	if CASE_OFFICE_ROLES.intersection(roles):
+		return ptype in CASE_OFFICE_PTYPES
 
 	# 3. Non-partner legal team members:
 	# - Create: Blocked. Only Legal Partners and System Managers can create cases.
