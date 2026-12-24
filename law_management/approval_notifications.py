@@ -164,6 +164,65 @@ def _format_approval_message(doc):
 	return "\n".join(lines)
 
 
+def _employee_display_name(doc):
+	return " ".join((doc.get("employee_name") or doc.get("employee") or "").split())
+
+
+def _approval_subject(doc):
+	employee_name = _employee_display_name(doc)
+	if doc.doctype == "Leave Application":
+		days = frappe.utils.flt(doc.get("total_leave_days"))
+		days_text = f", {days:g} day{'' if days == 1 else 's'}" if days else ""
+		leave_type = f" ({doc.leave_type})" if doc.get("leave_type") else ""
+		return f"Leave request: {employee_name}{days_text}{leave_type} - needs your approval ({doc.name})"
+	return f"{doc.doctype}: {employee_name} - needs your approval ({doc.name})"
+
+
+def _send_bell_notifications(doc, approvers):
+	"""In-app notifications for every approver, not only the one in the approver field.
+
+	HRMS itself notifies just that single approver (bell in the mobile/PWA app), so
+	the other partners never saw the request inside the system.
+	"""
+	employee_user = _get_employee_info(doc.get("employee")).get("user_id")
+	from_user = employee_user or frappe.session.user
+	single_approver = doc.get(APPROVAL_CONFIG[doc.doctype]["approver_field"])
+	subject = f"<b>{frappe.utils.escape_html(_employee_display_name(doc))}</b> sent a {doc.doctype} for your approval: {doc.name}"
+
+	for user in approvers:
+		if not frappe.db.get_value("User", user, "enabled"):
+			continue
+		try:
+			# "Alert" type: shows in the desk bell without sending another email.
+			frappe.get_doc(
+				{
+					"doctype": "Notification Log",
+					"for_user": user,
+					"from_user": from_user,
+					"type": "Alert",
+					"document_type": doc.doctype,
+					"document_name": doc.name,
+					"subject": subject,
+				}
+			).insert(ignore_permissions=True)
+
+			# HRMS already sends the PWA notification to the single approver.
+			if user != single_approver and frappe.db.exists("DocType", "PWA Notification"):
+				frappe.get_doc(
+					{
+						"doctype": "PWA Notification",
+						"from_user": from_user,
+						"to_user": user,
+						"message": subject,
+						"reference_document_type": doc.doctype,
+						"reference_document_name": doc.name,
+					}
+				).insert(ignore_permissions=True)
+		except Exception:
+			# A notification problem must never block saving the request or the email.
+			frappe.log_error(title=f"Approval bell notification failed: {doc.name} -> {user}")
+
+
 def _notify_all_configured_approvers(doc):
 	approvers = _get_configured_approvers(doc)
 	if not approvers:
@@ -175,10 +234,11 @@ def _notify_all_configured_approvers(doc):
 	if not recipients:
 		return
 
-	employee_name = doc.get("employee_name") or doc.get("employee")
+	_send_bell_notifications(doc, approvers)
+
 	frappe.sendmail(
 		recipients=recipients,
-		subject=f"{doc.doctype} {doc.name} needs approval - {employee_name}",
+		subject=_approval_subject(doc),
 		message=_format_approval_message(doc),
 		reference_doctype=doc.doctype,
 		reference_name=doc.name,

@@ -97,3 +97,19 @@ class TestApprovalNotifications(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+	def test_leave_approval_subject_names_employee_days_and_type(self):
+		doc = frappe._dict(
+			doctype="Leave Application",
+			name="HR-LAP-2026-00005",
+			employee_name="Kidest  Abate",
+			leave_type="Annual Leave",
+			total_leave_days=3,
+		)
+		self.assertEqual(
+			approval_notifications._approval_subject(doc),
+			"Leave request: Kidest Abate, 3 days (Annual Leave) - needs your approval (HR-LAP-2026-00005)",
+		)
+		doc.total_leave_days = 1
+		self.assertIn(", 1 day (", approval_notifications._approval_subject(doc))
+
