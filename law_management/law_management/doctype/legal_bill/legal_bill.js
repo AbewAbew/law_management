@@ -135,25 +135,13 @@ frappe.ui.form.on('Legal Bill', {
             // Update child table currency for display
             sync_item_currencies(frm);
 
-            if (frm.doc.currency !== "ETB") {
-                frappe.call({
-                    method: "erpnext.setup.utils.get_exchange_rate",
-                    args: {
-                        from_currency: frm.doc.currency,
-                        to_currency: "ETB"
-                    },
-                    callback: function (r) {
-                        if (!r.exc) {
-                            frm.set_value('conversion_rate', r.message);
-                            // Recalculate all row rates on conversion update
-                            calculate_all_rates(frm);
-                        }
-                    }
-                });
-            } else {
+            // The firm bills in the invoice currency; the USD/ETB rate only matters on
+            // the day of payment, so no exchange rate is looked up (that lookup showed
+            // "Unable to find exchange rate" when none was stored).
+            if (frm.doc.conversion_rate !== 1) {
                 frm.set_value('conversion_rate', 1.0);
-                calculate_all_rates(frm);
             }
+            calculate_all_rates(frm);
         }
     },
 

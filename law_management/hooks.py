@@ -154,7 +154,10 @@ override_doctype_class = {
 
 doc_events = {
 	"Leave Application": {
-		"validate": "law_management.leave_approval.validate_leave_status_change",
+		"validate": [
+			"law_management.leave_approval.validate_leave_status_change",
+			"law_management.leave_approval.set_all_leave_approvers",
+		],
 		"after_insert": "law_management.approval_notifications.notify_leave_application_approvers",
 		"on_update": "law_management.approval_notifications.share_leave_application_with_approvers",
 	},
@@ -314,6 +317,8 @@ law_management_custom_fields = [
 	"Customer-custom_date_of_verification",
 	"Leave Application-custom_attachements",
 	"Leave Application-custom_medical_certificate",
+	"Leave Application-custom_supporting_document",
+	"Leave Application-custom_all_leave_approvers",
 	"Expense Claim Detail-custom_receipt_attachment",
 	"Task-custom_case",
 	"Task-assignees",

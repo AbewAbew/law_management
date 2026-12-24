@@ -110,3 +110,37 @@ def open_leave_decision(leave_application, action=None):
 
 	frappe.local.response["type"] = "redirect"
 	frappe.local.response["location"] = target
+
+
+def get_leave_approver_labels(doc):
+	"""Enabled approvers for this request, as 'Full Name (user)'."""
+	approvers = _get_configured_approvers(doc)
+	if not approvers:
+		return []
+	rows = frappe.get_all(
+		"User",
+		filters={"name": ("in", approvers), "enabled": 1},
+		fields=["name", "full_name"],
+	)
+	names = {row.name: row.full_name for row in rows}
+	return [f"{names[user]} ({user})" if names.get(user) else user for user in approvers if user in names]
+
+
+def set_all_leave_approvers(doc, method=None):
+	"""Show every approver on the form (HRMS's Leave Approver field holds only one)."""
+	doc.custom_all_leave_approvers = "\n".join(get_leave_approver_labels(doc))
+
+
+@frappe.whitelist()
+def preview_leave_approvers(employee=None, department=None, leave_approver=None):
+	"""For the unsaved form: who will be emailed for this employee."""
+	if not employee:
+		return ""
+	if not frappe.has_permission("Employee", "read", employee) and frappe.db.get_value(
+		"Employee", employee, "user_id"
+	) != frappe.session.user:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	doc = frappe._dict(
+		doctype="Leave Application", employee=employee, department=department, leave_approver=leave_approver
+	)
+	return "\n".join(get_leave_approver_labels(doc))

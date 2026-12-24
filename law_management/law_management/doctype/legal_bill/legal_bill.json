@@ -355,7 +355,8 @@
             "fieldname": "conversion_rate",
             "fieldtype": "Float",
             "label": "Conversion Rate",
-            "precision": "9"
+            "precision": "9",
+            "hidden": 1
         },
         {
             "fieldname": "print_settings_section",
@@ -408,7 +409,7 @@
     ],
     "index_web_pages_for_search": 1,
     "links": [],
-    "modified": "2026-12-06 12:00:00.000000",
+    "modified": "2026-12-24 10:00:00.000000",
     "modified_by": "Administrator",
     "module": "Law Management",
     "name": "Legal Bill",

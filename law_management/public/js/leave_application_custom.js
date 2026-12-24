@@ -29,6 +29,10 @@ frappe.ui.form.on('Leave Application', {
         setup_leave_decision(frm);
     },
 
+    employee(frm) { refresh_all_leave_approvers(frm); },
+    department(frm) { refresh_all_leave_approvers(frm); },
+    leave_approver(frm) { refresh_all_leave_approvers(frm); },
+
     after_save(frm) {
         if (frm.doc.docstatus === 0 && frm.doc.status === 'Open' && frm.doc.owner === frappe.session.user) {
             frappe.show_alert({
@@ -157,4 +161,24 @@ function confirm_leave_decision(frm, decision) {
     });
     dialog.get_primary_btn().removeClass('btn-primary').addClass(approving ? 'btn-success' : 'btn-danger');
     dialog.show();
+}
+
+function refresh_all_leave_approvers(frm) {
+    // Show every partner/approver who will be emailed, before the request is saved.
+    if (frm.doc.docstatus !== 0 || !frm.doc.employee) {
+        return;
+    }
+    frappe.call({
+        method: `${LEAVE_DECISION_METHOD}.preview_leave_approvers`,
+        args: {
+            employee: frm.doc.employee,
+            department: frm.doc.department,
+            leave_approver: frm.doc.leave_approver
+        },
+        callback(r) {
+            if (r.message !== undefined && r.message !== frm.doc.custom_all_leave_approvers) {
+                frm.set_value('custom_all_leave_approvers', r.message || '');
+            }
+        }
+    });
 }
