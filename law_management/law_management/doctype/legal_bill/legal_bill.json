@@ -12,6 +12,7 @@
         "customer",
         "reference_doctype",
         "case_reference",
+        "case_reference_no",
         "billing_source_type",
         "billing_source_reference",
         "billing_source_key",
@@ -92,6 +93,18 @@
             "label": "Case Reference",
             "options": "reference_doctype",
             "description": "Search by the Case reference number (e.g. TBeST/EL/022/2026)."
+        },
+        {
+            "fieldname": "case_reference_no",
+            "fieldtype": "Data",
+            "label": "Case Reference No.",
+            "read_only": 1,
+            "hidden": 1,
+            "in_list_view": 1,
+            "in_standard_filter": 1,
+            "search_index": 1,
+            "no_copy": 1,
+            "description": "Copied from the linked Case."
         },
         {
             "fieldname": "billing_source_type",
@@ -426,7 +439,7 @@
     ],
     "index_web_pages_for_search": 1,
     "links": [],
-    "modified": "2026-12-25 19:30:00.000000",
+    "modified": "2026-12-25 20:00:00.000000",
     "modified_by": "Administrator",
     "module": "Law Management",
     "name": "Legal Bill",

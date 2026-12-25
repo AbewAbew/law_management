@@ -26,3 +26,4 @@ law_management.law_management.patches.v1_0.remove_carried_forward_leave_from_ren
 law_management.law_management.patches.v1_0.fill_all_leave_approvers
 law_management.law_management.patches.v1_0.set_legal_bill_reference_doctype
 law_management.law_management.patches.v1_0.fill_legal_bill_escalation_contacts
+law_management.law_management.patches.v1_0.set_legal_bill_case_reference_no

@@ -331,6 +331,15 @@ class LegalBill(Document):
 		self.calculate_due_date()
 		self.set_item_currency_and_totals()
 		self.set_signatory_title()
+		self.set_case_reference_no()
+
+	def set_case_reference_no(self):
+		# The list can't show a Dynamic Link's title, so keep the Case's reference number here.
+		self.case_reference_no = (
+			frappe.db.get_value("Case", self.case_reference, "case_label")
+			if self.case_reference and (self.reference_doctype or "Case") == "Case"
+			else ""
+		) or ""
 
 	def set_payment_confirmed_on(self):
 		# Finance moved a past bill out of "To Confirm": reminders start counting today.

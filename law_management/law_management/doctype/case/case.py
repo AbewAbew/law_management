@@ -551,6 +551,15 @@ class Case(Document):
 		if self.billing_type == "Retainer":
 			self.update_retainer_hours_from_logs()
 
+	def on_update(self):
+		# Bills show the Case's reference number in their list; keep them in step.
+		if self.has_value_changed("case_label"):
+			frappe.db.sql(
+				"""update `tabLegal Bill` set case_reference_no = %s
+				where case_reference = %s and ifnull(reference_doctype, 'Case') = 'Case'""",
+				(self.case_label or "", self.name),
+			)
+
 	def validate_reference_number(self):
 		self.reference_number = (self.reference_number or "").strip() or None
 		changed = self.is_new() or self.has_value_changed("reference_number")
