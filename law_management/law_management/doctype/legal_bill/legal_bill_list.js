@@ -3,6 +3,7 @@ frappe.listview_settings['Legal Bill'] = {
     get_indicator: function (doc) {
         // Logic for the colored dots
         if (doc.status === "Paid") return [__("Paid"), "green", "status,=,Paid"];
+        if (doc.status === "To Confirm") return [__("To Confirm"), "blue", "status,=,To Confirm"];
         if (doc.status === "Escalated") return [__("Escalated"), "red", "status,=,Escalated"];
 
         // Calculate days overdue

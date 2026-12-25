@@ -13,6 +13,12 @@ from law_management.ethiopian_calendar import (
 )
 
 LEGAL_INVOICE_PREFIX = "TBeST/INV"
+# Partners who can sign invoices, with the title printed under the signature.
+SIGNING_PARTNERS = {
+	"Tibebe Zewdu": "Managing Partner",
+	"Sisay Habte": "Partner",
+	"Benyam Tafesse": "Partner",
+}
 LEGAL_INVOICE_DIGITS = 3
 LEGAL_INVOICE_MAX_PER_YEAR = 999
 DEFAULT_CURRENCY = "USD"
@@ -309,8 +315,25 @@ class LegalBill(Document):
 		self.validate_finance_contacts()
 		self.calculate_due_date()
 		self.set_item_currency_and_totals()
+		self.set_signatory_title()
+
+	def set_payment_confirmed_on(self):
+		# Finance moved a past bill out of "To Confirm": reminders start counting today.
+		if (
+			not self.is_new()
+			and self.status != "To Confirm"
+			and self.get_doc_before_save()
+			and self.get_doc_before_save().status == "To Confirm"
+			and not self.payment_confirmed_on
+		):
+			self.payment_confirmed_on = nowdate()
+
+	def set_signatory_title(self):
+		if self.signatory_name and not self.signatory_title:
+			self.signatory_title = SIGNING_PARTNERS.get(self.signatory_name, "Partner")
 
 	def before_save(self):
+		self.set_payment_confirmed_on()
 		self.calculate_days_open()
 		self.set_status()
 		self.check_overdue_on_save()
@@ -427,26 +450,46 @@ class LegalBill(Document):
 			self.vat_rate = DEFAULT_VAT_RATE
 
 	def set_customer_invoice_details(self):
+		"""Fill client name, address and Attn from the client's records, but keep edits.
+
+		Refreshed when the client, address or contact is changed; otherwise only empty
+		fields are filled (past invoices keep the details printed on the paper).
+		"""
+		refresh = self.is_new() and not self.flags.keep_printed_details
+		if not self.is_new():
+			refresh = any(
+				self.has_value_changed(f) for f in ("customer", "billing_address", "attention_contact")
+			)
 		for fieldname, value in _get_customer_invoice_details(
 			self.customer,
 			self.billing_address,
 			self.attention_contact,
 		).items():
-			setattr(self, fieldname, value)
+			if refresh or not self.get(fieldname):
+				setattr(self, fieldname, value)
 
 	def set_wire_transfer_details(self):
+		"""Fill the firm's account for the bank/currency, but keep edits.
+
+		New bill: only empty fields are filled. Existing bill: refilled only when the
+		bank or currency changes. Past invoices keep the account printed on the paper.
+		"""
 		if not self.receiving_bank:
 			self.receiving_bank = DEFAULT_RECEIVING_BANK
 
-		account_details = _get_wire_account_details(self.receiving_bank, self.currency)
-		if not account_details:
+		account_details = _get_wire_account_details(self.receiving_bank, self.currency) or {}
+		refill = not self.is_new() and (
+			self.has_value_changed("receiving_bank") or self.has_value_changed("currency")
+		)
+		for fieldname, value in account_details.items():
+			if refill or not self.get(fieldname):
+				setattr(self, fieldname, value)
+
+		if not self.bank_account_number:
 			frappe.throw(
 				f"No wire transfer account is configured for {self.receiving_bank} in {self.currency}. "
-				"Select Awash Bank or Sinqee Bank and use USD or ETB as the invoice currency."
+				"Enter the bank account details, or use USD or ETB."
 			)
-
-		for fieldname, value in account_details.items():
-			setattr(self, fieldname, value)
 
 	def set_item_currency_and_totals(self):
 		subtotal = 0.0
@@ -505,6 +548,9 @@ class LegalBill(Document):
 		if self.status == "Paid":
 			self.workflow_state = "Settled"
 			return
+		if self.status == "To Confirm":
+			self.workflow_state = "Payment to be confirmed by Finance"
+			return
 
 		today = getdate(nowdate())
 		due = getdate(self.due_date)
@@ -516,7 +562,7 @@ class LegalBill(Document):
 			self.workflow_state = "Pending"
 
 	def check_overdue_on_save(self):
-		action = _get_collection_action(self.status, self.bill_date)
+		action = _get_collection_action(self.status, self.payment_confirmed_on or self.bill_date)
 		if action == "escalate":
 			self.status = "Escalated"
 			self.notify_partners()
@@ -595,7 +641,7 @@ def check_automation_rules():
 
 def _apply_collection_action(bill_name):
 	bill = frappe.get_doc("Legal Bill", bill_name)
-	action = _get_collection_action(bill.status, bill.bill_date)
+	action = _get_collection_action(bill.status, bill.payment_confirmed_on or bill.bill_date)
 	if action == "escalate":
 		bill.status = "Escalated"
 		bill.save(ignore_permissions=True)

@@ -36,7 +36,7 @@ def _test_flt(value, precision=None):
 
 class TestLegalBillNaming(unittest.TestCase):
 	def test_finance_reminder_starts_on_day_15(self):
-		bill = Mock(status="Unpaid", bill_date="2026-01-01")
+		bill = Mock(status="Unpaid", bill_date="2026-01-01", payment_confirmed_on=None)
 
 		with patch.object(legal_bill, "nowdate", return_value="2026-01-15"):
 			LegalBill.check_overdue_on_save(bill)
@@ -146,7 +146,7 @@ class TestLegalBillNaming(unittest.TestCase):
 		sendmail.assert_not_called()
 
 	def test_partner_escalation_starts_on_day_30(self):
-		bill = Mock(status="Reminder Sent", bill_date="2026-01-01")
+		bill = Mock(status="Reminder Sent", bill_date="2026-01-01", payment_confirmed_on=None)
 
 		with patch.object(legal_bill, "nowdate", return_value="2026-01-30"):
 			LegalBill.check_overdue_on_save(bill)
@@ -181,7 +181,7 @@ class TestLegalBillNaming(unittest.TestCase):
 		log_error.assert_called_once()
 
 	def test_scheduler_sends_finance_reminder_on_day_15(self):
-		bill = Mock(status="Unpaid", bill_date="2026-01-01")
+		bill = Mock(status="Unpaid", bill_date="2026-01-01", payment_confirmed_on=None)
 		bill_data = frappe._dict(name="INV-001")
 
 		with (
@@ -198,7 +198,7 @@ class TestLegalBillNaming(unittest.TestCase):
 		bill.notify_partners.assert_not_called()
 
 	def test_scheduler_escalates_partners_on_day_30(self):
-		bill = Mock(status="Reminder Sent", bill_date="2026-01-01")
+		bill = Mock(status="Reminder Sent", bill_date="2026-01-01", payment_confirmed_on=None)
 		bill_data = frappe._dict(name="INV-001")
 
 		with (
@@ -386,6 +386,7 @@ class TestLegalBillNaming(unittest.TestCase):
 
 	def test_legal_bill_sets_wire_account_details(self):
 		bill = frappe._dict(
+			is_new=lambda: True,
 			receiving_bank=None,
 			currency="USD",
 			bank_account_name=None,
@@ -564,3 +565,44 @@ class TestLegalBillNaming(unittest.TestCase):
 			None,
 			update_modified=False,
 		)
+
+	def test_to_confirm_bills_never_get_reminders(self):
+		# Past bill imported months ago: no reminder or escalation until Finance decides.
+		self.assertIsNone(legal_bill._get_collection_action("To Confirm", "2026-07-13", "2026-12-25"))
+
+	def test_reminders_count_from_finance_confirmation_date(self):
+		bill = Mock(status="Unpaid", bill_date="2026-07-13", payment_confirmed_on="2026-12-25")
+
+		with patch.object(legal_bill, "nowdate", return_value="2027-01-08"):
+			LegalBill.check_overdue_on_save(bill)
+		self.assertEqual(bill.status, "Unpaid")
+		bill.notify_partners.assert_not_called()
+
+		with patch.object(legal_bill, "nowdate", return_value="2027-01-09"):
+			LegalBill.check_overdue_on_save(bill)
+		self.assertEqual(bill.status, "Reminder Sent")
+		bill.notify_partners.assert_not_called()
+
+	def test_edited_bank_details_are_kept_on_new_bill(self):
+		bill = frappe._dict(
+			is_new=lambda: True,
+			receiving_bank="Awash Bank",
+			currency="USD",
+			bank_account_name=None,
+			bank_account_number="013201025627101",
+			bank_name_and_address=None,
+			bank_branch="Millennium Akababi Branch",
+			bank_swift_code=None,
+			bank_account_holder=None,
+			bank_account_holder_tin=None,
+		)
+		LegalBill.set_wire_transfer_details(bill)
+		self.assertEqual(bill.bank_account_number, "013201025627101")
+		self.assertEqual(bill.bank_branch, "Millennium Akababi Branch")
+		self.assertEqual(bill.bank_swift_code, "AWINETAA XXX")
+
+	def test_signatory_title_follows_partner(self):
+		bill = frappe._dict(signatory_name="Sisay Habte", signatory_title=None)
+		LegalBill.set_signatory_title(bill)
+		self.assertEqual(bill.signatory_title, "Partner")
+

@@ -90,7 +90,7 @@ frappe.ui.form.on('Legal Bill', {
         }
 
         sync_item_currencies(frm);
-        sync_wire_transfer_details(frm);
+        sync_wire_transfer_details(frm, { only_if_empty: true });
 
         if (frm.doc.customer && !frm.doc.customer_name) {
             fetch_customer_invoice_details(frm);
@@ -105,14 +105,19 @@ frappe.ui.form.on('Legal Bill', {
 
     refresh: function (frm) {
         sync_item_currencies(frm);
-        sync_wire_transfer_details(frm);
+        sync_wire_transfer_details(frm, { only_if_empty: true });
 
         if (frm.doc.print_format) {
             frm.meta.default_print_format = frm.doc.print_format;
         }
 
+        // Past bill imported without a payment status: Finance decides here.
+        if (frm.doc.status === "To Confirm" && !frm.is_new()) {
+            setup_payment_confirmation(frm);
+        }
+
         // Buttons
-        if (frm.doc.status !== "Paid") {
+        if (frm.doc.status !== "Paid" && frm.doc.status !== "To Confirm") {
             frm.add_custom_button(__('Mark as Paid'), function () {
                 frm.set_value('status', 'Paid');
                 frm.save();
@@ -142,6 +147,13 @@ frappe.ui.form.on('Legal Bill', {
                 frm.set_value('conversion_rate', 1.0);
             }
             calculate_all_rates(frm);
+        }
+    },
+
+    signatory_name: function (frm) {
+        const titles = { "Tibebe Zewdu": "Managing Partner", "Sisay Habte": "Partner", "Benyam Tafesse": "Partner" };
+        if (frm.doc.signatory_name) {
+            frm.set_value('signatory_title', titles[frm.doc.signatory_name] || 'Partner');
         }
     },
 
@@ -209,7 +221,12 @@ var fetch_customer_invoice_details = function (frm) {
     });
 };
 
-var sync_wire_transfer_details = function (frm) {
+var sync_wire_transfer_details = function (frm, opts) {
+    // Opening a bill keeps whatever account it has (edited or printed on a past invoice);
+    // picking a bank or changing the currency fills in the firm's account again.
+    if (opts && opts.only_if_empty && frm.doc.bank_account_number) {
+        return;
+    }
     const bank = frm.doc.receiving_bank || 'Awash Bank';
     const bankDetails = LEGAL_BILL_BANK_ACCOUNTS[bank] || {};
     const accountDetails = (bankDetails.accounts || {})[frm.doc.currency || 'USD'];
@@ -326,4 +343,33 @@ var calculate_totals = function (frm) {
     frm.set_value("vat_amount", vat_amount);
     frm.set_value("grand_total", flt(subtotal + vat_amount, 2));
     // In words logic could go here or server side
+};
+
+var setup_payment_confirmation = function (frm) {
+    const set_status = function (status, message) {
+        frappe.confirm(message, function () {
+            frm.set_value('status', status);
+            frm.save();
+        });
+    };
+    const html = `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;width:100%">
+            <div style="font-size:15px">
+                <b>${__('Past invoice: has the client paid it?')}</b><br>
+                <span class="text-muted">${__('No reminder emails are sent until you choose.')}</span>
+            </div>
+            <div style="display:flex;gap:10px">
+                <button class="btn btn-success btn-lg bill-confirm-paid" style="min-width:130px;font-weight:600">${__('Paid')}</button>
+                <button class="btn btn-danger btn-lg bill-confirm-unpaid" style="min-width:130px;font-weight:600">${__('Not paid')}</button>
+            </div>
+        </div>`;
+    frm.dashboard.set_headline(html, 'yellow');
+    const $wrapper = $(frm.wrapper);
+    $wrapper.find('.bill-confirm-paid').off('click').on('click', () =>
+        set_status('Paid', __('Mark {0} as Paid?', [frm.doc.name])));
+    $wrapper.find('.bill-confirm-unpaid').off('click').on('click', () =>
+        set_status('Unpaid', __('Mark {0} as Not paid? Reminders will start: Finance after 15 days and partners after 30 days, counted from today.', [frm.doc.name])));
+
+    frm.add_custom_button(__('Paid'), () => set_status('Paid', __('Mark {0} as Paid?', [frm.doc.name])), __('Payment'));
+    frm.add_custom_button(__('Not paid'), () => set_status('Unpaid', __('Mark {0} as Not paid? Reminders will start counting from today.', [frm.doc.name])), __('Payment'));
 };
