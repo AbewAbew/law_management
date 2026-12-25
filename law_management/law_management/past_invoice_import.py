@@ -204,3 +204,81 @@ def _print_report(report, dry_run, invoices):
 	for line in report["created"]:
 		print("  ", line)
 	print("=" * 70)
+
+
+# Past bills whose printed engagement reference matches a Case (and the same client),
+# confirmed with Finance on 2026-12-25. Bills whose Case sits under a duplicate client
+# record (017, 020, 035, 048, 051, 066) are left unlinked until the clients are cleaned up.
+CASE_LINKS = {
+	"TBeST/INV/002/2027": ("CASE-2026-00039", "TBeST/EL/014/2026"),
+	"TBeST/INV/010/2027": ("CASE-2026-00020", "TBeST/ELR/009/2026"),
+	"TBeST/INV/013/2027": ("CASE-2026-00012", "TBeST/ELR/002/2026"),
+	"TBeST/INV/016/2027": ("CASE-2026-00008", "TBeST/EL/002/2026"),
+	"TBeST/INV/018/2027": ("CASE-2026-00049", "TBeST/EL/020/2026"),
+	"TBeST/INV/021/2027": ("CASE-2026-00027", "TBeST/EL/004/2026"),
+	"TBeST/INV/023/2027": ("CASE-2026-00012", "TBeST/ELR/002/2026"),
+	"TBeST/INV/026/2027": ("CASE-2026-00011", "TBeST/ELR/001/2026"),
+	"TBeST/INV/027/2027": ("CASE-2026-00053", "TBeST/EL/025/2026"),
+	"TBeST/INV/032/2027": ("CASE-2026-00012", "TBeST/ELR/002/2026"),
+	"TBeST/INV/037/2027": ("CASE-2026-00045", "TBeST/EL/029/2026"),
+	"TBeST/INV/038/2027": ("CASE-2026-00022", "TBeST/ELR/011/2026"),
+	"TBeST/INV/039/2027": ("CASE-2026-00023", "TBeST/ELR/012/2026"),
+	"TBeST/INV/040/2027": ("CASE-2026-00017", "TBeST/ELR/006/2026"),
+	"TBeST/INV/042/2027": ("CASE-2026-00021", "TBeST/ELR/010/2026"),
+	"TBeST/INV/045/2027": ("CASE-2026-00013", "TBeST/ELR/003/2026"),
+	"TBeST/INV/047/2027": ("CASE-2026-00046", "TBeST/EL/028/2026"),
+	"TBeST/INV/054/2027": ("CASE-2026-00034", "TBeST/EL/012/2026"),
+	"TBeST/INV/060/2027": ("CASE-2026-00024", "TBeST/ELR/013/2026"),
+	"TBeST/INV/061/2027": ("CASE-2026-00012", "TBeST/ELR/002/2026"),
+	"TBeST/INV/062/2027": ("CASE-2026-00038", "TBeST/EL/013/2026"),
+	"TBeST/INV/065/2027": ("CASE-2026-00031", "TBeST/EL/008/2026"),
+	"TBeST/INV/071/2027": ("CASE-2026-00012", "TBeST/ELR/002/2026"),
+	"TBeST/INV/080/2027": ("CASE-2026-00048", "TBeST/EL/021/2026"),
+	"TBeST/INV/082/2027": ("CASE-2026-00026", "TBeST/ELR/016/2026"),
+	"TBeST/INV/087/2027": ("CASE-2026-00035", "TBeST/EL/035/2026"),
+}
+
+
+def link_cases(dry_run=1):
+	"""Fill Case Reference on the confirmed past bills. Only empty Case References are
+	filled, and only when the Case still has the expected reference number and the same
+	client as the bill. Preview by default.
+
+	bench --site <site> execute law_management.law_management.past_invoice_import.link_cases --kwargs "{'dry_run': 1}"
+	"""
+	dry_run = int(dry_run)
+	linked, skipped = [], []
+	for bill_name, (case_name, reference) in CASE_LINKS.items():
+		bill = frappe.db.get_value(
+			"Legal Bill", bill_name, ["customer", "case_reference"], as_dict=True
+		)
+		case = frappe.db.get_value("Case", case_name, ["reference_number", "client"], as_dict=True)
+		if not bill or not case:
+			skipped.append(f"{bill_name}: {'bill' if not bill else 'case ' + case_name} not found")
+		elif bill.case_reference:
+			skipped.append(f"{bill_name}: already linked to {bill.case_reference}")
+		elif case.reference_number != reference:
+			skipped.append(f"{bill_name}: {case_name} reference is now {case.reference_number}")
+		elif case.client != bill.customer and case.client.replace(" - 1", "") != bill.customer:
+			skipped.append(f"{bill_name}: {case_name} client {case.client} vs bill {bill.customer}")
+		else:
+			frappe.db.set_value(
+				"Legal Bill",
+				bill_name,
+				{"reference_doctype": "Case", "case_reference": case_name},
+				update_modified=False,
+			)
+			linked.append(f"{bill_name} -> {reference} ({case.client})")
+
+	if dry_run:
+		frappe.db.rollback()
+	else:
+		frappe.db.commit()
+	print("PREVIEW ONLY - nothing saved" if dry_run else "LINKED")
+	print(f"{'To link' if dry_run else 'Linked'}: {len(linked)}")
+	for line in linked:
+		print("  ", line)
+	print(f"Skipped: {len(skipped)}")
+	for line in skipped:
+		print("  ", line)
+	return {"linked": len(linked), "skipped": len(skipped)}

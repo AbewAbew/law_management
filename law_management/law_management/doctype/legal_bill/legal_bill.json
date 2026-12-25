@@ -83,13 +83,15 @@
             "fieldtype": "Link",
             "label": "Reference DocType",
             "options": "DocType",
-            "hidden": 1
+            "hidden": 1,
+            "default": "Case"
         },
         {
             "fieldname": "case_reference",
             "fieldtype": "Dynamic Link",
             "label": "Case Reference",
-            "options": "reference_doctype"
+            "options": "reference_doctype",
+            "description": "Search by the Case reference number (e.g. TBeST/EL/022/2026)."
         },
         {
             "fieldname": "billing_source_type",
@@ -179,7 +181,7 @@
             "fieldtype": "Table MultiSelect",
             "label": "Escalation Contacts",
             "options": "Legal Bill Escalation Contact",
-            "description": "Partners to notify when the bill remains unpaid 30 days after the invoice date."
+            "description": "Partners emailed when the bill remains unpaid 30 days after the invoice date. Auto-filled with all partners; remove anyone not needed."
         },
         {
             "fieldname": "invoice_file",
@@ -424,7 +426,7 @@
     ],
     "index_web_pages_for_search": 1,
     "links": [],
-    "modified": "2026-12-25 18:00:00.000000",
+    "modified": "2026-12-25 19:30:00.000000",
     "modified_by": "Administrator",
     "module": "Law Management",
     "name": "Legal Bill",

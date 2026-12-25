@@ -287,6 +287,21 @@ def get_default_finance_contact_users():
 	return users
 
 
+def get_default_escalation_contact_users():
+	"""Every enabled partner (Legal Partner role); Finance can remove any of them on a bill."""
+	rows = frappe.db.sql(
+		"""
+		SELECT DISTINCT u.name
+		FROM `tabUser` u
+		JOIN `tabHas Role` hr ON hr.parent = u.name AND hr.parenttype = 'User'
+		WHERE hr.role = 'Legal Partner' AND u.enabled = 1 AND u.name NOT IN %(excluded)s
+		ORDER BY u.full_name ASC
+		""",
+		{"excluded": EXCLUDED_USER_LINKS},
+	)
+	return [row[0] for row in rows]
+
+
 def _get_collection_action(status, bill_date, as_of_date=None):
 	if not bill_date:
 		return None
@@ -342,6 +357,9 @@ class LegalBill(Document):
 		if not self.finance_contact:
 			for user in get_default_finance_contact_users():
 				self.append("finance_contact", {"user": user})
+		if not self.escalation_contact:
+			for user in get_default_escalation_contact_users():
+				self.append("escalation_contact", {"user": user})
 
 	def on_trash(self):
 		frappe.db.sql(
@@ -744,6 +762,11 @@ def get_accounts_department_finance_user():
 @frappe.whitelist()
 def get_default_finance_contacts():
 	return get_default_finance_contact_users()
+
+
+@frappe.whitelist()
+def get_default_escalation_contacts():
+	return get_default_escalation_contact_users()
 
 
 @frappe.whitelist()

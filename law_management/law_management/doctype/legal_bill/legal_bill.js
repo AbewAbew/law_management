@@ -89,6 +89,18 @@ frappe.ui.form.on('Legal Bill', {
             });
         }
 
+        if (frm.is_new() && !(frm.doc.escalation_contact || []).length) {
+            // All partners by default; Finance can remove anyone not needed.
+            frappe.call({
+                method: "law_management.law_management.doctype.legal_bill.legal_bill.get_default_escalation_contacts",
+                callback: function (r) {
+                    if (r.message && r.message.length) {
+                        frm.set_value("escalation_contact", r.message.map(user => ({ user: user })));
+                    }
+                }
+            });
+        }
+
         sync_item_currencies(frm);
         sync_wire_transfer_details(frm, { only_if_empty: true });
 
